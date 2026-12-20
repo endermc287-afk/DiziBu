@@ -3,7 +3,15 @@
 <html lang="tr" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DIZIBU" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%239333EA'/%3E%3Cstop offset='100%25' stop-color='%23C026D3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpolygon points='200,148 372,256 200,364' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%239333EA'/%3E%3Cstop offset='100%25' stop-color='%23C026D3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpolygon points='200,148 372,256 200,364' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <title>DIZIBU — Film, Dizi, Anime &amp; Sosyal Platform</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -87,6 +95,29 @@
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Mobile-first native app ergonomics */
+    html { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: contain; }
+    button, a { touch-action: manipulation; }
+    #app-shell { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); }
+    header.sticky { padding-top: env(safe-area-inset-top, 0px); }
+    nav.fixed.bottom-0 {
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #auth-screen, #player-modal {
+      height: 100dvh;
+      max-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+      .nav-btn { min-height: 46px; }
+      #main-content { padding-left: 0.75rem; padding-right: 0.75rem; }
+      .poster-card h3 { font-size: 0.8rem; }
+      #ai-chat-log { max-height: 50dvh; min-height: 280px; }
     }
   </style>
   <script>
@@ -205,14 +236,14 @@
           <div class="w-8 h-8 rounded-xl brand-grad flex items-center justify-center shadow-md group-hover:scale-105 transition">
             <i data-lucide="play" class="w-4 h-4 text-white fill-white"></i>
           </div>
-          <span class="text-xl font-extrabold tracking-tight brand-text">DIZIBU</span>
+          <span class="text-lg sm:text-xl font-extrabold tracking-tight brand-text">DIZIBU</span>
         </button>
 
         <!-- Search trigger (responsive) -->
         <div class="flex-1 max-w-md mx-2">
           <button onclick="openSearchOverlay()" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#09090F]/80 border border-white/10 hover:border-purple-500/50 text-left text-sm text-[#A1A1AA] transition">
             <i data-lucide="search" class="w-4 h-4 shrink-0 text-purple-400"></i>
-            <span class="truncate">Dizi, film, anime veya yayıncı ara...</span>
+            <span class="truncate hidden sm:inline">Dizi, film, anime veya yayıncı ara...</span><span class="truncate sm:hidden">Ara...</span>
           </button>
         </div>
 
@@ -291,6 +322,7 @@
         <div id="player-meta" class="text-[11px] text-[#A1A1AA] truncate">1080p • Adaptive Bitrate • TR Altyazı</div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
+        <button id="player-next-ep-btn" onclick="playNextEpisode()" class="hidden px-2.5 py-1.5 rounded-xl brand-grad text-[11px] font-bold text-white shrink-0">Sonraki Bölüm →</button>
         <span id="player-view-status" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-600/20 border border-purple-500/30 text-[11px] text-purple-200">
           İzlenme doğrulaması: <strong id="player-timer-txt">0s</strong>/5s
         </span>
@@ -310,7 +342,7 @@
       </button>
     </div>
 
-    <div class="bg-[#12121C] border-t border-white/10 px-4 py-3 space-y-2.5">
+    <div id="player-controls-bar" class="bg-[#12121C] border-t border-white/10 px-4 py-3 space-y-2.5">
       <div class="flex items-center gap-3">
         <span id="player-current" class="text-[11px] text-[#A1A1AA] tabular-nums w-10">0:00</span>
         <input id="player-scrub" type="range" min="0" max="180" value="0" oninput="scrubPlayer(this.value)" class="flex-1 accent-purple-500 h-1.5 rounded-full cursor-pointer" />
@@ -738,6 +770,236 @@ function handleEnvFileSelect(ev) {
   };
   r.readAsText(f);
 }
+
+// =========================================================================
+// v2 FEATURES: Shared KV Sync, YouTube Playlist, TMDB, Next Ep, Watch Party
+// =========================================================================
+async function syncCatalogFromCloud() {
+  const base = state.aiSettings.proxyUrl;
+  if (!base) return;
+  try {
+    const res = await fetch(`${base}/catalog`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (payload?.ok && payload.data) {
+      if (Array.isArray(payload.data.contents) && payload.data.contents.length) {
+        state.contents = payload.data.contents;
+      }
+      if (Array.isArray(payload.data.comments)) state.comments = payload.data.comments;
+      if (typeof payload.data.announcement === 'string') state.announcement = payload.data.announcement;
+      saveState();
+      if (state.currentUserId && ['series','movies','anime'].includes(state.activeRoute)) {
+        navigate(state.activeRoute);
+      }
+    }
+  } catch (e) {}
+}
+
+let cloudPushTimer = null;
+function scheduleCloudPush() {
+  const base = state.aiSettings.proxyUrl;
+  if (!base) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(async () => {
+    try {
+      await fetch(`${base}/catalog`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: state.contents,
+          comments: state.comments,
+          announcement: state.announcement
+        })
+      });
+    } catch (e) {}
+  }, 1200);
+}
+
+function extractYouTubePlaylistId(input) {
+  const m = String(input || '').match(/[?&]list=([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+
+async function importYouTubePlaylistToSite(playlistId, customTitle = '') {
+  const base = state.aiSettings.proxyUrl;
+  if (!base) throw new Error('Önce Worker PROXY_URL bağlantısı gerekli.');
+  const res = await fetch(`${base}/playlist?id=${encodeURIComponent(playlistId)}`);
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error(data?.error || 'Playlist alınamadı.');
+  if (!data.episodes?.length) throw new Error('Playlist içinde erişilebilir bölüm bulunamadı.');
+
+  const first = data.episodes[0];
+  const title = customTitle || first.author || first.title;
+  const item = {
+    id: 'c_pl_' + Date.now(),
+    slug: slugify(title),
+    type: detectContentTypeFromText(title),
+    title,
+    description: `${first.author} YouTube oynatma listesinden ${data.episodes.length} bölüm tek seferde eklendi.`,
+    cover: first.thumbnail || getYouTubeThumb(first.videoId),
+    banner: first.thumbnail || getYouTubeThumb(first.videoId),
+    year: new Date().getFullYear(),
+    genres: ['Dram'],
+    rating: 8.6,
+    creatorId: currentUser()?.id || 'local',
+    isPremium: false,
+    views: 0,
+    tags: ['playlist', 'youtube', 'sezon'],
+    youtubeId: first.videoId,
+    videoUrl: `https://www.youtube.com/watch?v=${first.videoId}`,
+    status: 'published',
+    createdAt: new Date().toISOString().slice(0, 10),
+    seasons: [
+      {
+        number: 1,
+        title: `1. Sezon (${data.episodes.length} Bölüm)`,
+        episodes: data.episodes.map(ep => ({
+          number: ep.number,
+          title: ep.title,
+          duration: 'YouTube',
+          premium: false,
+          youtubeId: ep.videoId
+        }))
+      }
+    ]
+  };
+  state.contents.unshift(item);
+  saveState();
+  scheduleCloudPush();
+  return item;
+}
+
+async function fetchTmdbForUpload() {
+  const title = document.getElementById('up-title')?.value.trim();
+  if (!title) { toast('Önce içerik adını yaz.', 'error'); return; }
+  const base = state.aiSettings.proxyUrl;
+  if (!base) { toast('Worker PROXY_URL tanımlı değil.', 'error'); return; }
+  toast('TMDB bilgileri aranıyor...', 'info');
+  try {
+    const res = await fetch(`${base}/tmdb?q=${encodeURIComponent(title)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+    if (!data.found) { toast('TMDB üzerinde eşleşme bulunamadı.', 'info'); return; }
+    document.getElementById('up-title').value = data.title;
+    if (data.overview) document.getElementById('up-desc').value = data.overview;
+    if (data.year) document.getElementById('up-year').value = data.year;
+    if (data.poster) {
+      uploadCoverPreview = data.poster;
+      document.getElementById('up-cover-img').src = data.poster;
+    }
+    toast(`TMDB'den afiş ve bilgiler dolduruldu (${data.rating} ★)!`, 'success');
+  } catch (err) {
+    toast('TMDB: ' + err.message, 'error');
+  }
+}
+
+function findNextEpisode(contentId, currentLabel) {
+  const c = getContent(contentId);
+  if (!c || !c.seasons?.length) return null;
+  const flat = [];
+  c.seasons.forEach(s => s.episodes.forEach(ep => flat.push({
+    seasonTitle: s.title, ep, label: `${s.title} • ${ep.number}. Bölüm: ${ep.title}`
+  })));
+  const idx = flat.findIndex(x => currentLabel.includes(x.ep.title) || currentLabel === x.label);
+  return idx >= 0 && idx + 1 < flat.length ? flat[idx + 1] : null;
+}
+
+function playNextEpisode() {
+  const next = findNextEpisode(playerContentId, playerLabel);
+  if (!next) { toast('Son bölümdesin.', 'info'); return; }
+  openDetailOrPlay(playerContentId, true, next.label, next.ep.premium, next.ep.youtubeId || '');
+}
+
+let watchPartyPoll = null;
+let activePartyRoom = null;
+
+function openWatchParty(contentId) {
+  const c = getContent(contentId);
+  if (!c) return;
+  activePartyRoom = `dz-${contentId.slice(-6)}-${Math.random().toString(36).slice(2, 6)}`;
+  renderWatchPartyModal(c, activePartyRoom);
+}
+
+function renderWatchPartyModal(c, roomId) {
+  const shareLink = `${location.origin}${location.pathname}?party=${encodeURIComponent(roomId)}&cid=${encodeURIComponent(c.id)}`;
+  const ytId = epYtId || c.youtubeId || extractYouTubeId(c.videoUrl || '');
+  showModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold">Watch Party: ${esc(c.title)}</h3>
+          <p class="text-[11px] text-[#A1A1AA]">Oda Kodu: <code class="text-purple-300">${esc(roomId)}</code></p>
+        </div>
+        <button onclick="copyText('${shareLink}')" class="px-3 py-1.5 rounded-xl brand-grad text-[11px] font-bold shrink-0">Davet Linki</button>
+      </div>
+      <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/10">
+        ${ytId
+          ? `<iframe class="w-full h-full border-0" src="https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1" allowfullscreen></iframe>`
+          : `<div class="w-full h-full flex items-center justify-center text-xs text-[#A1A1AA]">Video oynatmak için YouTube/MP4 kaynaklı bir içerik seç.</div>`}
+      </div>
+      <div id="wp-chat-box" class="bg-[#09090F] border border-white/10 rounded-2xl p-3 space-y-2 max-h-40 overflow-y-auto text-xs">
+        <div class="text-[#A1A1AA] text-[11px]">Oda sohbeti başlatıldı. Linki arkadaşlarına gönder!</div>
+      </div>
+      <form onsubmit="sendWatchPartyMsg(event, '${roomId}')" class="flex gap-2">
+        <input id="wp-msg-input" type="text" required placeholder="Odaya mesaj yaz..." class="flex-1 px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-xs" />
+        <button type="submit" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Gönder</button>
+      </form>
+      <div class="flex justify-end"><button onclick="closeWatchParty()" class="px-3 py-1.5 rounded-xl bg-white/5 text-xs">Odadan Çık</button></div>
+    </div>
+  `, 'max-w-2xl');
+
+  clearInterval(watchPartyPoll);
+  const poll = async () => {
+    const base = state.aiSettings.proxyUrl;
+    if (!base) return;
+    try {
+      const r = await fetch(`${base}/rooms/${encodeURIComponent(roomId)}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d?.ok && Array.isArray(d.messages)) {
+        const box = document.getElementById('wp-chat-box');
+        if (box) {
+          box.innerHTML = d.messages.map(m => `<div><span class="font-bold text-purple-300">${esc(m.user)}:</span> ${esc(m.text)} <span class="text-[10px] text-[#A1A1AA]">${esc(m.ts)}</span></div>`).join('') || `<div class="text-[#A1A1AA] text-[11px]">Henüz mesaj yok.</div>`;
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+    } catch (e) {}
+  };
+  poll();
+  watchPartyPoll = setInterval(poll, 3000);
+}
+
+async function sendWatchPartyMsg(e, roomId) {
+  e.preventDefault();
+  const inp = document.getElementById('wp-msg-input');
+  const txt = inp?.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  const userName = currentUser()?.displayName || 'Misafir';
+  const box = document.getElementById('wp-chat-box');
+  if (box) {
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="font-bold text-purple-300">${esc(userName)}:</span> ${esc(txt)}`;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+  const base = state.aiSettings.proxyUrl;
+  if (base) {
+    try {
+      await fetch(`${base}/rooms/${encodeURIComponent(roomId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: userName, text: txt })
+      });
+    } catch (e) {}
+  }
+}
+
+function closeWatchParty() {
+  clearInterval(watchPartyPoll);
+  activePartyRoom = null;
+  closeModal();
+}
 // =========================================================================
 // AUTH FLOW
 // =========================================================================
@@ -939,6 +1201,28 @@ function renderCatalog(container, type, heading, subtitle) {
 
   container.innerHTML = `
     <div class="space-y-6 fade-in">
+      ${(() => {
+        const uid = currentUser()?.id;
+        const hist = state.watchHistory.filter(h => h.userId === uid).slice(0, 8);
+        const seen = new Set();
+        const items = hist.map(h => getContent(h.contentId)).filter(c => c && !seen.has(c.id) && seen.add(c.id));
+        if (!items.length) return '';
+        return `<section class="space-y-2.5">
+          <h3 class="text-sm sm:text-base font-bold text-purple-200">Kaldığın Yerden Devam Et</h3>
+          <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            ${items.map(c => `
+              <button onclick="openDetailOrPlay('${c.id}', true)" class="shrink-0 w-44 sm:w-52 bg-[#12121C] rounded-2xl overflow-hidden border border-white/10 hover:border-purple-500/50 text-left transition">
+                <div class="relative aspect-video bg-black">
+                  <img src="${c.banner || c.cover}" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-black/25 flex items-center justify-center"><i data-lucide="play-circle" class="w-8 h-8 text-white/90"></i></div>
+                  <div class="absolute bottom-0 inset-x-0 h-1 bg-white/20"><div class="h-full brand-grad" style="width:45%"></div></div>
+                </div>
+                <div class="p-2 text-xs font-bold truncate">${esc(c.title)}</div>
+              </button>
+            `).join('')}
+          </div>
+        </section>`;
+      })()}
       ${featured ? `
       <section class="relative rounded-3xl overflow-hidden border border-white/10 min-h-[260px] sm:min-h-[340px] flex items-end">
         <img src="${featured.banner || featured.cover}" alt="${esc(featured.title)}" class="absolute inset-0 w-full h-full object-cover" />
@@ -1043,7 +1327,7 @@ function renderDetail(container, id) {
       <h4 class="text-sm font-bold text-purple-300">${esc(s.title)}</h4>
       <div class="grid gap-2">
         ${s.episodes.map(ep => `
-          <button onclick="openDetailOrPlay('${c.id}', true, '${esc(s.title)} • ${ep.number}. Bölüm: ${esc(ep.title)}', ${ep.premium ? 'true' : 'false'})"
+          <button onclick="openDetailOrPlay('${c.id}', true, '${esc(s.title)} • ${ep.number}. Bölüm: ${esc(ep.title)}', ${ep.premium ? 'true' : 'false'}, '${ep.youtubeId || ''}')"
             class="w-full flex items-center justify-between p-3 rounded-xl bg-[#09090F]/70 hover:bg-purple-600/20 border border-white/5 hover:border-purple-500/40 text-left transition">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-xs font-bold text-purple-300 shrink-0">${ep.number}</span>
@@ -1097,6 +1381,9 @@ function renderDetail(container, id) {
               </button>
               <button onclick="toggleWatchlist('${c.id}')" class="px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${inWatchlist ? 'bg-purple-600/25 border-purple-500 text-purple-200' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}">
                 <i data-lucide="${inWatchlist?'check':'bookmark'}" class="w-4 h-4"></i> ${inWatchlist ? 'Listemde' : 'Listeye Ekle'}
+              </button>
+              <button onclick="openWatchParty('${c.id}')" class="px-3.5 py-2.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-xs font-semibold text-purple-100 flex items-center gap-1.5">
+                <i data-lucide="users" class="w-4 h-4"></i> Watch Party
               </button>
               <button onclick="copyText('${shareUrl}')" class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5">
                 <i data-lucide="share-2" class="w-4 h-4"></i> Paylaş
@@ -1270,7 +1557,7 @@ function submitReport(id, title) {
 // =========================================================================
 let playerTimer = null, playerRaf = null, playerPlaying = false, playerSec = 0, playerWatchedSec = 0, playerContentId = null, playerLabel = '';
 
-function openDetailOrPlay(contentId, playNow, epLabel = '', isEpPremium = false) {
+function openDetailOrPlay(contentId, playNow, epLabel = '', isEpPremium = false, epYtId = '') {
   const c = getContent(contentId);
   if (!c) return;
   const u = currentUser();
@@ -1292,19 +1579,21 @@ function openDetailOrPlay(contentId, playNow, epLabel = '', isEpPremium = false)
   const vEl = document.getElementById('player-video');
   const cEl = document.getElementById('player-canvas');
   const bigBtn = document.getElementById('player-big-play');
-  const ytId = c.youtubeId || extractYouTubeId(c.videoUrl || '');
+  const ytId = epYtId || c.youtubeId || extractYouTubeId(c.videoUrl || '');
   const realSrc = !ytId ? (liveVideoUrls[contentId] || c.videoUrl || '') : '';
   if (ytId) {
     vEl.pause(); vEl.removeAttribute('src'); vEl.classList.add('hidden');
     cEl.classList.add('hidden'); bigBtn.classList.add('hidden');
-    ytEl.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
+    ytEl.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&color=white`;
     ytEl.classList.remove('hidden');
     document.getElementById('player-subtitle').classList.add('hidden');
+    document.getElementById('player-controls-bar')?.classList.add('hidden');
   } else if (realSrc) {
     ytEl.src = ''; ytEl.classList.add('hidden');
     vEl.src = realSrc; vEl.classList.remove('hidden');
     cEl.classList.add('hidden'); bigBtn.classList.add('hidden');
     document.getElementById('player-subtitle').classList.remove('hidden');
+    document.getElementById('player-controls-bar')?.classList.remove('hidden');
     vEl.play().catch(() => {});
   } else {
     ytEl.src = ''; ytEl.classList.add('hidden');
@@ -1312,6 +1601,8 @@ function openDetailOrPlay(contentId, playNow, epLabel = '', isEpPremium = false)
     cEl.classList.remove('hidden'); bigBtn.classList.remove('hidden');
     document.getElementById('player-subtitle').classList.remove('hidden');
   }
+  const nextBtn = document.getElementById('player-next-ep-btn');
+  if (nextBtn) nextBtn.classList.toggle('hidden', !findNextEpisode(contentId, playerLabel));
   updatePlayerMeta();
   if (!ytId && !realSrc) startPlayerLoop();
 }
@@ -1471,6 +1762,7 @@ function renderUpload(container) {
           <div class="flex gap-2">
             <input id="up-yt-url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-xs text-white" />
             <button type="button" onclick="autoFillFromYouTube()" class="px-3.5 py-2 rounded-xl brand-grad text-xs font-bold shrink-0">Bilgileri Çek</button>
+            <button type="button" onclick="fetchTmdbForUpload()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold shrink-0">TMDB Afiş</button>
           </div>
         </div>
         <input id="up-title" type="text" required placeholder="Örn: Kızıl Ufuk" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm focus:outline-none focus:border-purple-500" />
@@ -1618,6 +1910,7 @@ function handleUploadSubmit(e) {
       if (uploadedVideoObjectUrl) { liveVideoUrls[newItem.id] = uploadedVideoObjectUrl; uploadedVideoObjectUrl = null; }
       uploadedYouTubeId = '';
       state.contents.unshift(newItem);
+      scheduleCloudPush();
       state.notifications.unshift({ id: 'n_' + Date.now(), type: 'new_upload', title: `${currentUser().displayName} yeni içerik yayınladı`, body: title, time: 'Şimdi', read: false, targetId: newItem.id });
       saveState();
       toast('İçerik başarıyla işlendi ve yayınlandı!', 'success');
@@ -1824,7 +2117,7 @@ function renderMessages(container) {
             </div>
             <button onclick="toast('Kullanıcı engellendi.', 'info')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[#A1A1AA] hover:text-rose-300">Engelle</button>
           </div>
-          <div id="dm-scroll" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[50vh]">
+          <div id="dm-scroll" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[52dvh]">
             ${activeConv.messages.map(m => {
               const mine = m.senderId === u.id;
               return `
@@ -1906,7 +2199,7 @@ function renderAI(container) {
         <button onclick="askAIQuick('Gizem filmi öner.')" class="px-3 py-1.5 rounded-full bg-[#12121C] border border-white/10 text-xs text-purple-200 whitespace-nowrap hover:border-purple-500">Gizem filmi öner</button>
       </div>
 
-      <div id="ai-chat-log" class="glass rounded-3xl p-4 sm:p-5 space-y-4 min-h-[360px] max-h-[55vh] overflow-y-auto">
+      <div id="ai-chat-log" class="glass rounded-3xl p-4 sm:p-5 space-y-4 min-h-[360px] max-h-[55dvh] overflow-y-auto">
         ${state.aiMessages.map(m => `
           <div class="flex flex-col ${m.role==='user' ? 'items-end' : 'items-start'} gap-2">
             <div class="max-w-[88%] px-4 py-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${m.role==='user' ? 'brand-grad text-white rounded-br-sm' : 'bg-[#09090F] border border-white/10 text-white rounded-bl-sm'}">
@@ -2053,6 +2346,27 @@ async function handleAISend(e) {
 
   const sCfg = state.aiSettings;
   const ql = q.toLowerCase();
+
+  // Case 0: User pasted a YouTube Playlist link (?list=PL...) -> import ALL episodes as a season!
+  const plId = extractYouTubePlaylistId(q);
+  if (plId) {
+    state.aiMessages.push({ role: 'assistant', text: 'YouTube oynatma listesi (tüm sezon) siteye kuruluyor...', cards: [] });
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    const pIdx = state.aiMessages.length - 1;
+    try {
+      const added = await importYouTubePlaylistToSite(plId);
+      const epTotal = added.seasons?.[0]?.episodes?.length || 0;
+      state.aiMessages[pIdx] = {
+        role: 'assistant',
+        text: `"${added.title}" oynatma listesinden toplam ${epTotal} bölüm otomatik olarak siteye kuruldu!`,
+        cards: [added.id]
+      };
+    } catch (err) {
+      state.aiMessages[pIdx] = { role: 'assistant', text: `Playlist hatası: ${err.message}`, cards: [] };
+    }
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    return;
+  }
 
   // Case 1: User pasted a direct YouTube link -> fetch title + thumbnail and install on site immediately!
   const directYtId = extractYouTubeId(q);
@@ -2339,7 +2653,7 @@ function openSearchOverlay() {
         <span class="text-[#A1A1AA]">Popüler:</span>
         ${state.searchHistory.slice(0,5).map(h => `<button onclick="document.getElementById('global-search-input').value='${esc(h)}'; runGlobalSearch('${esc(h)}')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-purple-600/30">${esc(h)}</button>`).join('')}
       </div>
-      <div id="global-search-results" class="space-y-2 max-h-[55vh] overflow-y-auto"></div>
+      <div id="global-search-results" class="space-y-2 max-h-[55dvh] overflow-y-auto"></div>
     </div>
   `, 'max-w-xl');
   runGlobalSearch('');
@@ -2380,7 +2694,7 @@ function openNotificationsDrawer() {
   saveState(); updateHeaderBadges();
   showModal(`
     <h3 class="text-lg font-bold mb-3">Bildirimler</h3>
-    <div class="space-y-2 max-h-[55vh] overflow-y-auto">
+    <div class="space-y-2 max-h-[55dvh] overflow-y-auto">
       ${state.notifications.map(n => `
         <div onclick="${n.targetId ? `closeModal(); navigate('detail','${n.targetId}')` : ''}" class="p-3 rounded-2xl bg-[#09090F] border border-white/10 hover:border-purple-500/40 cursor-pointer">
           <div class="flex justify-between text-xs font-bold"><span>${esc(n.title)}</span><span class="text-[10px] text-[#A1A1AA] font-normal">${esc(n.time)}</span></div>
@@ -2477,7 +2791,7 @@ function resolveReport(id) {
 function showModal(innerHtml, maxW = 'max-w-md') {
   document.getElementById('modal-root').innerHTML = `
     <div class="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
-      <div class="w-full ${maxW} glass rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/10 max-h-[90vh] overflow-y-auto fade-in">
+      <div class="w-full ${maxW} glass rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/10 max-h-[88dvh] overflow-y-auto fade-in">
         ${innerHtml}
       </div>
     </div>
@@ -2496,6 +2810,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     applyEnvVars(window.DIZIBU_CONFIG, false);
   }
   await autoLoadDotEnv();
+  syncCatalogFromCloud();
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('party') && qp.get('cid')) {
+    setTimeout(() => { const it = getContent(qp.get('cid')); if (it) renderWatchPartyModal(it, qp.get('party')); }, 600);
+  }
   if (state.currentUserId && currentUser()) {
     enterApp();
   } else {
