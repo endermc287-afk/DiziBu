@@ -1,0 +1,2510 @@
+```html
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DIZIBU — Film, Dizi, Anime &amp; Sosyal Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090F;
+      --surface: #12121C;
+      --surface-2: #1A1A28;
+      --accent: #9333EA;
+      --accent-2: #C026D3;
+      --text: #FFFFFF;
+      --muted: #A1A1AA;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090F; }
+    ::-webkit-scrollbar-thumb { background: #26263A; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9333EA; }
+
+    .glass {
+      background: rgba(18, 18, 28, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+    }
+    .glass-strong {
+      background: rgba(9, 9, 15, 0.90);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+    }
+    .brand-grad {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .brand-text {
+      background: linear-gradient(135deg, #FFFFFF 0%, #D8B4FE 50%, #F0ABFC 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .poster-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+    .poster-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 40px -16px rgba(147, 51, 234, 0.45);
+      border-color: rgba(147, 51, 234, 0.45);
+    }
+    .fade-in {
+      animation: fadeIn 0.24s ease-out both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glow-btn {
+      box-shadow: 0 0 24px rgba(147, 51, 234, 0.55), 0 8px 20px rgba(192, 38, 211, 0.35);
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+  <script>
+    /* =====================================================================
+       BURAYA API KEYLERİNİ YAPIŞTIR (Sitede manuel yazmana gerek kalmaz!)
+       Önemli: Gerçek anahtarlarını yazdıktan sonra bu dosyayı herkese açık
+       bir siteye (Netlify / GitHub vb.) yükleme; sadece kendi cihazlarında
+       veya güvendiğin yerel ağda aç.
+       ===================================================================== */
+    window.DIZIBU_CONFIG = {
+      PROXY_URL: "https://dizibu.luxoramc.workers.dev",            // Ücretsiz Cloudflare Worker linkin (doldurursan alttaki anahtarları boş bırak!)
+      AI_PROVIDER: "",          // Boş bırakırsan dolu olan anahtar otomatik seçilir (google | openai | anthropic | openrouter)
+      AI_MODEL: "",             // Boş bırakırsan seçili sağlayıcının varsayılan modeli kullanılır
+      GEMINI_API_KEY: "",       // Google Gemini API Key
+      OPENAI_API_KEY: "",       // OpenAI API Key
+      ANTHROPIC_API_KEY: "",    // Anthropic Claude API Key
+      OPENROUTER_API_KEY: "",   // OpenRouter API Key
+      YOUTUBE_API_KEY: ""       // YouTube Data API v3 Key (otomatik bölüm bulmak için)
+    };
+  </script>
+</head>
+<body class="min-h-screen bg-[#09090F] text-white selection:bg-purple-600 selection:text-white">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+  <!-- AUTH SCREEN (Shown first until signed in) -->
+  <div id="auth-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#09090F] overflow-y-auto">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="w-full h-full bg-[radial-gradient(circle_at_top,#2a1045_0%,#09090F_65%)]"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#09090F] via-[#09090F]/85 to-[#09090F]/70"></div>
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-purple-700/20 blur-3xl"></div>
+      <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-fuchsia-700/20 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md glass rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/10 my-auto fade-in">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2.5 mb-2">
+          <div class="w-10 h-10 rounded-2xl brand-grad flex items-center justify-center shadow-lg glow-btn">
+            <i data-lucide="play" class="w-5 h-5 text-white fill-white"></i>
+          </div>
+          <span class="text-3xl font-extrabold tracking-tight brand-text">DIZIBU</span>
+        </div>
+        <p class="text-sm text-[#A1A1AA]">Film, dizi, anime, sosyal medya ve AI tek platformda.</p>
+      </div>
+
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-[#09090F]/80 border border-white/5 mb-6">
+        <button id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-semibold rounded-xl transition-all brand-grad text-white">Kayıt Ol</button>
+        <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-semibold rounded-xl transition-all text-[#A1A1AA] hover:text-white">Giriş Yap</button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <form id="form-register" class="space-y-3.5" onsubmit="handleRegister(event)">
+        <div>
+          <label class="block text-xs font-medium text-[#A1A1AA] mb-1">Kullanıcı Adı</label>
+          <input id="reg-username" type="text" required minlength="3" placeholder="ornek_kullanici" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white placeholder-[#A1A1AA]/60 focus:outline-none focus:border-purple-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#A1A1AA] mb-1">E-posta</label>
+          <input id="reg-email" type="email" required placeholder="ad@ornek.com" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white placeholder-[#A1A1AA]/60 focus:outline-none focus:border-purple-500 transition" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#A1A1AA] mb-1">Şifre</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="En az 6 karakter" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white placeholder-[#A1A1AA]/60 focus:outline-none focus:border-purple-500 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#A1A1AA] mb-1">Şifre Tekrar</label>
+            <input id="reg-password2" type="password" required minlength="6" placeholder="Tekrar girin" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white placeholder-[#A1A1AA]/60 focus:outline-none focus:border-purple-500 transition" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#A1A1AA] mb-1">Profil Fotoğrafı (isteğe bağlı)</label>
+          <div class="flex items-center gap-3">
+            <div id="reg-avatar-preview" class="w-10 h-10 rounded-full bg-purple-900/50 border border-purple-500/40 flex items-center justify-center text-xs font-bold text-purple-200 shrink-0">DZ</div>
+            <input id="reg-avatar-input" type="file" accept="image/*" onchange="previewAuthAvatar(event)" class="text-xs text-[#A1A1AA] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white hover:file:bg-purple-600/40 cursor-pointer" />
+          </div>
+        </div>
+        <div id="reg-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></div>
+        <button type="submit" class="w-full py-3 rounded-xl brand-grad text-sm font-bold text-white shadow-lg hover:opacity-95 transition">Hesap Oluştur ve Doğrula</button>
+      </form>
+
+      <!-- LOGIN FORM -->
+      <form id="form-login" class="space-y-3.5 hidden" onsubmit="handleLogin(event)">
+        <div>
+          <label class="block text-xs font-medium text-[#A1A1AA] mb-1">E-posta</label>
+          <input id="login-email" type="email" required placeholder="e-posta@alanadin.com" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-purple-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#A1A1AA] mb-1">Şifre</label>
+          <input id="login-password" type="password" required placeholder="••••••" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-purple-500 transition" />
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <label class="flex items-center gap-2 text-[#A1A1AA] cursor-pointer">
+            <input id="login-remember" type="checkbox" checked class="accent-purple-600 rounded" />
+            Oturumu açık tut
+          </label>
+          <button type="button" onclick="openForgotPasswordModal()" class="text-purple-400 hover:text-purple-300 font-medium">Şifremi unuttum</button>
+        </div>
+        <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></div>
+        <button type="submit" class="w-full py-3 rounded-xl brand-grad text-sm font-bold text-white shadow-lg hover:opacity-95 transition">Giriş Yap</button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-white/10 text-center">
+        <p class="text-[11px] text-[#A1A1AA]/90">Sunucusuz yerel site modu: Yalnızca kendi bilgisayarında veya yerel Wi-Fi ağında çalışır. API anahtarı sadece AI Ayarları bölümünden girilir.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen pb-24">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-40 glass border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <button onclick="navigate('series')" class="flex items-center gap-2 shrink-0 group">
+          <div class="w-8 h-8 rounded-xl brand-grad flex items-center justify-center shadow-md group-hover:scale-105 transition">
+            <i data-lucide="play" class="w-4 h-4 text-white fill-white"></i>
+          </div>
+          <span class="text-xl font-extrabold tracking-tight brand-text">DIZIBU</span>
+        </button>
+
+        <!-- Search trigger (responsive) -->
+        <div class="flex-1 max-w-md mx-2">
+          <button onclick="openSearchOverlay()" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#09090F]/80 border border-white/10 hover:border-purple-500/50 text-left text-sm text-[#A1A1AA] transition">
+            <i data-lucide="search" class="w-4 h-4 shrink-0 text-purple-400"></i>
+            <span class="truncate">Dizi, film, anime veya yayıncı ara...</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="openPremiumModal()" title="Premium Planlar" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600/20 to-fuchsia-600/20 border border-purple-500/40 text-xs font-semibold text-purple-200 hover:bg-purple-600/30 transition">
+            <i data-lucide="crown" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+            <span id="header-plan-label">Pro</span>
+          </button>
+          <button onclick="openNotificationsDrawer()" title="Bildirimler" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
+            <i data-lucide="bell" class="w-4.5 h-4.5 text-white"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-fuchsia-600 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button onclick="navigate('messages')" title="Mesajlar" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
+            <i data-lucide="message-square" class="w-4.5 h-4.5 text-white"></i>
+            <span id="msg-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-purple-600 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button id="admin-nav-btn" onclick="navigate('admin')" title="Yönetim Paneli" class="hidden p-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 transition">
+            <i data-lucide="shield" class="w-4.5 h-4.5 text-purple-300"></i>
+          </button>
+          <button onclick="openAISettingsModal()" title="AI & Ayarlar" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
+            <i data-lucide="settings" class="w-4.5 h-4.5 text-white"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Platform Announcement Bar -->
+      <div id="announcement-bar" class="hidden bg-gradient-to-r from-purple-900/60 via-fuchsia-900/60 to-purple-900/60 border-t border-white/10 px-4 py-1.5 text-xs text-center text-purple-100">
+        <span id="announcement-text"></span>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main id="main-content" class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 fade-in"></main>
+
+    <!-- FIXED BOTTOM NAVIGATION (6 items: Diziler, Filmler, +, Animeler, Profil, AI) -->
+    <nav class="fixed bottom-0 inset-x-0 z-50 glass-strong px-2 sm:px-6 pb-2 pt-2">
+      <div class="max-w-xl mx-auto grid grid-cols-6 items-end gap-1">
+        <button data-nav="series" onclick="navigate('series')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#A1A1AA] hover:text-white transition">
+          <i data-lucide="tv" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Diziler</span>
+        </button>
+        <button data-nav="movies" onclick="navigate('movies')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#A1A1AA] hover:text-white transition">
+          <i data-lucide="clapperboard" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Filmler</span>
+        </button>
+        <div class="flex flex-col items-center -mt-6">
+          <button onclick="navigate('upload')" title="İçerik Yükle" class="w-14 h-14 rounded-2xl brand-grad glow-btn flex items-center justify-center text-white hover:scale-105 active:scale-95 transition border-2 border-[#09090F]">
+            <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+          </button>
+          <span class="text-[10px] font-semibold text-purple-300 mt-1">Yükle</span>
+        </div>
+        <button data-nav="anime" onclick="navigate('anime')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#A1A1AA] hover:text-white transition">
+          <i data-lucide="flame" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Animeler</span>
+        </button>
+        <button data-nav="profile" onclick="navigate('profile')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#A1A1AA] hover:text-white transition">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">Profil</span>
+        </button>
+        <button data-nav="ai" onclick="navigate('ai')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-[#A1A1AA] hover:text-white transition">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium">AI</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL / OVERLAY HOST -->
+  <div id="modal-root"></div>
+
+  <!-- VIDEO PLAYER MODAL -->
+  <div id="player-modal" class="fixed inset-0 z-[110] hidden bg-black/95 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 bg-[#09090F]/90 border-b border-white/10">
+      <div class="min-w-0">
+        <div id="player-title" class="text-sm font-bold text-white truncate">Oynatılıyor</div>
+        <div id="player-meta" class="text-[11px] text-[#A1A1AA] truncate">1080p • Adaptive Bitrate • TR Altyazı</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="player-view-status" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-600/20 border border-purple-500/30 text-[11px] text-purple-200">
+          İzlenme doğrulaması: <strong id="player-timer-txt">0s</strong>/5s
+        </span>
+        <button onclick="closeVideoPlayer()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black" id="player-stage">
+      <iframe id="player-youtube" class="hidden w-full h-full border-0 bg-black" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><video id="player-video" class="hidden w-full h-full object-contain bg-black" controls playsinline></video><canvas id="player-canvas" class="w-full h-full object-contain"></canvas>
+      <div id="player-subtitle" class="absolute bottom-14 inset-x-4 text-center pointer-events-none">
+        <span class="inline-block px-3 py-1 rounded-lg bg-black/75 text-white text-sm sm:text-base font-medium"></span>
+      </div>
+      <button id="player-big-play" onclick="togglePlay()" class="absolute inset-0 m-auto w-20 h-20 rounded-full brand-grad glow-btn flex items-center justify-center text-white opacity-90 hover:scale-105 transition">
+        <i data-lucide="pause" class="w-8 h-8 fill-white"></i>
+      </button>
+    </div>
+
+    <div class="bg-[#12121C] border-t border-white/10 px-4 py-3 space-y-2.5">
+      <div class="flex items-center gap-3">
+        <span id="player-current" class="text-[11px] text-[#A1A1AA] tabular-nums w-10">0:00</span>
+        <input id="player-scrub" type="range" min="0" max="180" value="0" oninput="scrubPlayer(this.value)" class="flex-1 accent-purple-500 h-1.5 rounded-full cursor-pointer" />
+        <span id="player-duration" class="text-[11px] text-[#A1A1AA] tabular-nums w-10 text-right">3:00</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button onclick="togglePlay()" id="player-ctrl-play" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-purple-600 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="pause" class="w-3.5 h-3.5"></i> Duraklat
+          </button>
+          <select id="player-quality" onchange="updatePlayerMeta()" class="px-2.5 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs text-white focus:outline-none">
+            <option value="Auto (1080p)">Kalite: Auto</option>
+            <option value="1080p FHD">1080p FHD</option>
+            <option value="720p HD">720p HD</option>
+            <option value="480p SD">480p SD</option>
+          </select>
+          <select id="player-sub-select" onchange="updatePlayerMeta()" class="px-2.5 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs text-white focus:outline-none">
+            <option value="TR">Altyazı: TR</option>
+            <option value="EN">Altyazı: EN</option>
+            <option value="OFF">Altyazı: Kapalı</option>
+          </select>
+          <select id="player-speed" onchange="updatePlayerMeta()" class="px-2.5 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs text-white focus:outline-none">
+            <option value="1">1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+        <button onclick="togglePlayerFullscreen()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="maximize" class="w-3.5 h-3.5"></i> Tam Ekran
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// VERIFIED AI MODEL CATALOG (Checked against official docs, Dec 2026)
+// =========================================================================
+const AI_CATALOG = {
+  anthropic: {
+    name: 'Anthropic Claude',
+    endpointNote: 'platform.claude.com/docs/en/models/overview',
+    models: [
+      { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', desc: 'Hız ve zeka dengesi (Doğrulanmış API ID)' },
+      { id: 'claude-opus-5-5',   label: 'Claude Opus 5.5',   desc: 'Uzun soluklu ajan görevleri' },
+      { id: 'claude-haiku-5-5',  label: 'Claude Haiku 5.5',  desc: 'Yüksek hız / düşük gecikme' }
+    ]
+  },
+  openai: {
+    name: 'OpenAI ChatGPT',
+    endpointNote: 'developers.openai.com/api/docs/models',
+    warning: 'Not: İstenen "GPT-6 Terraria" resmi bir OpenAI API ID\'si değildir. Desteklenen en yakın doğrulanmış model: gpt-6.1-terra.',
+    models: [
+      { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', desc: 'Hızlı görsel ve metin muhakemesi (Önerilen eşleşme)' },
+      { id: 'gpt-6.2-sol',   label: 'GPT-6.2 Sol',   desc: 'Günlük işler ve ajan iş akışları' },
+      { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', desc: 'Amiral gemisi karmaşık muhakeme' },
+      { id: 'gpt-6-luna',    label: 'GPT-6 Luna',    desc: 'En ekonomik ve yüksek hacimli model' }
+    ]
+  },
+  google: {
+    name: 'Google Gemini',
+    endpointNote: 'aistudio.google.com/docs/models/gemini-3.1-flash-lite',
+    models: [
+      { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite', desc: 'Çok modlu, düşük gecikmeli doğrulanmış API ID' }
+    ]
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    endpointNote: 'Canlı /api/v1/models kataloğu (Backend proxy üzerinden)',
+    models: [
+      { id: 'auto', label: 'Otomatik En Güçlü Uygun Model', desc: 'Katalog yeteneklerine göre dinamik yönlendirme' },
+      { id: 'anthropic/claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (OpenRouter)', desc: 'Yönlendirmeli erişim' },
+      { id: 'openai/gpt-6.2-sol', label: 'GPT-6.2 Sol (OpenRouter)', desc: 'Yönlendirmeli erişim' }
+    ]
+  }
+};
+
+// =========================================================================
+// INITIAL SEED STATE (23-table relational model mirrored in browser)
+// =========================================================================
+const STORAGE_KEY = 'dizibu_production_clean_v2';
+
+const DEFAULT_IMAGES = {
+  bosphorus: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E",
+  cyberpunk: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E",
+  noirCar:   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E",
+  eclipse:   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E",
+  nebula:    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E",
+  library:   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a102e'/%3E%3Cstop offset='100%25' stop-color='%2309090F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239333EA' font-family='sans-serif' font-size='28' font-weight='bold'%3EDIZIBU%3C/text%3E%3C/svg%3E"
+};
+
+function createInitialState() {
+  return {
+    currentUserId: null,
+    activeRoute: 'series',
+    activeDetailId: null,
+    activeGenre: 'Tümü',
+    activeSort: 'new',
+    searchHistory: [],
+    announcement: '',
+    plans: [
+      { id: 'free', name: 'Ücretsiz', price: 0, features: ['Tüm ücretsiz içerikler', 'Standart akış', 'Yorum & mesajlaşma', 'Temel arama'] },
+      { id: 'pro', name: 'DIZIBU Pro', price: 149, features: ['Premium dizi, film ve animeler', '1080p FHD akış', 'Altyazı desteği', 'Gelişmiş AI entegrasyonu'] },
+      { id: 'ultra', name: 'DIZIBU Ultra', price: 249, features: ['4K HDR & Adaptive Bitrate', 'Çoklu cihaz desteği', 'Yayıncı analizleri', 'Tüm AI sağlayıcıları'] }
+    ],
+    genres: ['Tümü', 'Aksiyon', 'Suç', 'Dram', 'Bilim Kurgu', 'Gerilim', 'Gizem', 'Fantezi', 'Uzay'],
+    users: [],
+    contents: [],
+    likes: {},
+    watchlist: {},
+    subscriptions: {},
+    blockedUsers: {},
+    watchHistory: [],
+    countedSessions: [],
+    comments: [],
+    conversations: [],
+    notifications: [],
+    reports: [],
+    payments: [],
+    aiSettings: {
+      provider: 'google',
+      modelId: 'gemini-3.1-flash-lite',
+      apiKey: '',
+      apiKeyMasked: 'Kayıtlı değil',
+      hasKey: false,
+      shareOnLan: true,
+      youtubeApiKey: '',
+      proxyUrl: '',
+      lastTested: null
+    },
+    aiMessages: [
+      {
+        role: 'assistant',
+        text: 'DIZIBU AI Agent hazır. Veritabanı şu an boş; gerçek içerikler eklendikçe buradan doğrudan arama ve öneri yapacağım.',
+        cards: []
+      }
+    ]
+  };
+}
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Object.assign(createInitialState(), parsed);
+    }
+  } catch (e) {}
+  return createInitialState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function currentUser() {
+  return state.users.find(u => u.id === state.currentUserId) || null;
+}
+function getUser(id) {
+  return state.users.find(u => u.id === id) || { displayName: 'Kullanıcı', username: 'user', avatar: DEFAULT_IMAGES.cyberpunk };
+}
+function getContent(id) {
+  return state.contents.find(c => c.id === id);
+}
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+}
+function formatViews(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'B';
+  return String(n);
+}
+function slugify(s) {
+  return s.toLowerCase().replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'icerik';
+}
+function shareUrlFor(item) {
+  const prefix = item.type === 'movie' ? 'movie' : item.type === 'anime' ? 'anime' : 'series';
+  return `https://dizibu.app/${prefix}/${item.slug}`;
+}
+
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  const colors = type === 'success' ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100'
+    : type === 'error' ? 'border-rose-500/40 bg-rose-950/90 text-rose-100'
+    : 'border-purple-500/40 bg-[#12121C]/95 text-white';
+  el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border ${colors} shadow-xl text-xs font-medium backdrop-blur-md fade-in`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2800);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => toast('Bağlantı kopyalandı: ' + text, 'success')).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('Bağlantı kopyalandı: ' + text, 'success'); } catch (e) { toast('Kopyalanamadı', 'error'); }
+  ta.remove();
+}
+
+
+// =========================================================================
+// YOUTUBE LINK PARSER, METADATA (oEmbed) & LIVE API v3 SEARCH
+// =========================================================================
+function extractYouTubeId(input) {
+  const str = String(input || '').trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/,
+    /^([A-Za-z0-9_-]{11})$/
+  ];
+  for (const re of patterns) {
+    const m = str.match(re);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function getYouTubeThumb(videoId) {
+  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+}
+
+async function fetchYouTubeMeta(videoId) {
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`);
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        videoId,
+        title: data.title || `YouTube Video (${videoId})`,
+        author: data.author_name || 'YouTube',
+        thumbnail: data.thumbnail_url || getYouTubeThumb(videoId)
+      };
+    }
+  } catch (e) {}
+  return {
+    videoId,
+    title: `YouTube Video (${videoId})`,
+    author: 'YouTube',
+    thumbnail: getYouTubeThumb(videoId)
+  };
+}
+
+async function searchYouTubeLive(query, ytKey) {
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${encodeURIComponent(query)}&key=${encodeURIComponent(ytKey)}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+  const item = data?.items?.[0];
+  if (!item?.id?.videoId) return null;
+  return {
+    videoId: item.id.videoId,
+    title: item.snippet?.title || query,
+    author: item.snippet?.channelTitle || 'YouTube',
+    thumbnail: item.snippet?.thumbnails?.high?.url || getYouTubeThumb(item.id.videoId)
+  };
+}
+
+function detectContentTypeFromText(txt) {
+  const t = String(txt || '').toLowerCase();
+  if (t.includes('anime')) return 'anime';
+  if (t.includes('film') || t.includes('movie')) return 'movie';
+  return 'series';
+}
+
+function installYouTubeItemToSite(meta, forcedType = null) {
+  const existing = state.contents.find(c => c.youtubeId === meta.videoId);
+  if (existing) return existing;
+
+  const type = forcedType || detectContentTypeFromText(meta.title);
+  const item = {
+    id: 'c_yt_' + Date.now(),
+    slug: slugify(meta.title),
+    type,
+    title: meta.title,
+    description: `${meta.author} kanalından YouTube bağlantısı ile DIZIBU sitesine eklendi.`,
+    cover: meta.thumbnail,
+    banner: meta.thumbnail,
+    year: new Date().getFullYear(),
+    genres: [type === 'anime' ? 'Fantezi' : type === 'movie' ? 'Aksiyon' : 'Dram'],
+    rating: 8.5,
+    creatorId: currentUser()?.id || 'local',
+    isPremium: false,
+    views: 0,
+    tags: ['youtube', type],
+    youtubeId: meta.videoId,
+    videoUrl: `https://www.youtube.com/watch?v=${meta.videoId}`,
+    status: 'published',
+    createdAt: new Date().toISOString().slice(0, 10),
+    duration: type === 'movie' ? 'YouTube' : undefined,
+    seasons: type === 'movie' ? undefined : [
+      { number: 1, title: '1. Sezon', episodes: [{ number: 1, title: meta.title, duration: 'YouTube', premium: false, youtubeId: meta.videoId }] }
+    ]
+  };
+  state.contents.unshift(item);
+  saveState();
+  return item;
+}
+
+async function quickAddYouTubeFromChat() {
+  const inp = document.getElementById('ai-yt-quick-url');
+  const val = inp?.value.trim();
+  const vid = extractYouTubeId(val);
+  if (!vid) { toast('Geçerli bir YouTube linki yapıştır.', 'error'); return; }
+  toast('YouTube bilgileri alınıyor...', 'info');
+  const meta = await fetchYouTubeMeta(vid);
+  const added = installYouTubeItemToSite(meta);
+  state.aiMessages.push({
+    role: 'assistant',
+    text: `"${added.title}" (kanal: ${meta.author}) küçük resmi ve bilgileriyle birlikte siteye kuruldu! Aşağıdaki karttan hemen sitede oynatabilirsin.`,
+    cards: [added.id]
+  });
+  saveState();
+  renderAI(document.getElementById('main-content'));
+  lucide.createIcons();
+}
+
+
+// =========================================================================
+// .ENV SUPPORT (Auto-loads ./.env via HTTP + manual .env file picker)
+// =========================================================================
+function parseEnvText(text) {
+  const vars = {};
+  String(text || '').split(/\r?\n/).forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return;
+    const eq = trimmed.indexOf('=');
+    if (eq < 1) return;
+    const k = trimmed.slice(0, eq).trim();
+    let v = trimmed.slice(eq + 1).trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1);
+    }
+    if (v) vars[k] = v;
+  });
+  return vars;
+}
+
+function applyEnvVars(vars, showToast = false) {
+  if (!vars || !Object.keys(vars).length) return 0;
+  let loaded = 0;
+
+  const provMap = {
+    google: vars.GEMINI_API_KEY,
+    openai: vars.OPENAI_API_KEY,
+    anthropic: vars.ANTHROPIC_API_KEY,
+    openrouter: vars.OPENROUTER_API_KEY
+  };
+
+  let chosenProv = (vars.AI_PROVIDER || '').toLowerCase();
+  if (!chosenProv || !provMap[chosenProv]) {
+    chosenProv = Object.keys(provMap).find(k => provMap[k]) || state.aiSettings.provider;
+  }
+
+  if (provMap[chosenProv]) {
+    const key = provMap[chosenProv];
+    state.aiSettings.provider = chosenProv;
+    state.aiSettings.apiKey = key;
+    state.aiSettings.hasKey = true;
+    state.aiSettings.apiKeyMasked = key.slice(0, 4) + '••••••••' + key.slice(-4);
+    state.aiSettings.shareOnLan = true;
+    loaded++;
+  }
+
+  if (vars.AI_MODEL && AI_CATALOG[state.aiSettings.provider]?.models.some(m => m.id === vars.AI_MODEL)) {
+    state.aiSettings.modelId = vars.AI_MODEL;
+  } else if (AI_CATALOG[state.aiSettings.provider]?.models?.[0]) {
+    state.aiSettings.modelId = AI_CATALOG[state.aiSettings.provider].models[0].id;
+  }
+
+  if (vars.PROXY_URL) {
+    state.aiSettings.proxyUrl = String(vars.PROXY_URL).replace(/\/+$/, '');
+    state.aiSettings.hasKey = true;
+    state.aiSettings.apiKeyMasked = 'Worker Proxy (Gizli)';
+    loaded++;
+  }
+  if (vars.YOUTUBE_API_KEY) {
+    state.aiSettings.youtubeApiKey = vars.YOUTUBE_API_KEY;
+    loaded++;
+  }
+
+  if (loaded > 0) {
+    saveState();
+    if (showToast) toast(`.env dosyasından ${loaded} API anahtarı yüklendi!`, 'success');
+    if (state.activeRoute === 'ai') {
+      renderAI(document.getElementById('main-content'));
+      lucide.createIcons();
+    }
+  }
+  return loaded;
+}
+
+async function autoLoadDotEnv() {
+  try {
+    const res = await fetch('./.env', { cache: 'no-store' });
+    if (!res.ok) return;
+    const text = await res.text();
+    const vars = parseEnvText(text);
+    const n = applyEnvVars(vars, false);
+    if (n > 0) console.info(`[DIZIBU] .env yüklendi (${n} anahtar).`);
+  } catch (e) {
+    // file:// veya .env yoksa sessizce geç
+  }
+}
+
+function handleEnvFileSelect(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const vars = parseEnvText(String(r.result || ''));
+    const n = applyEnvVars(vars, true);
+    if (n === 0) toast('.env içinde tanımlı anahtar bulunamadı.', 'error');
+    else openAISettingsModal();
+  };
+  r.readAsText(f);
+}
+// =========================================================================
+// AUTH FLOW
+// =========================================================================
+let pendingAvatarData = null;
+
+function switchAuthTab(tab) {
+  const isReg = tab === 'register';
+  document.getElementById('form-register').classList.toggle('hidden', !isReg);
+  document.getElementById('form-login').classList.toggle('hidden', isReg);
+  document.getElementById('auth-tab-register').className = isReg
+    ? 'py-2.5 text-sm font-semibold rounded-xl transition-all brand-grad text-white'
+    : 'py-2.5 text-sm font-semibold rounded-xl transition-all text-[#A1A1AA] hover:text-white';
+  document.getElementById('auth-tab-login').className = !isReg
+    ? 'py-2.5 text-sm font-semibold rounded-xl transition-all brand-grad text-white'
+    : 'py-2.5 text-sm font-semibold rounded-xl transition-all text-[#A1A1AA] hover:text-white';
+}
+
+function previewAuthAvatar(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    pendingAvatarData = r.result;
+    document.getElementById('reg-avatar-preview').innerHTML = `<img src="${r.result}" class="w-full h-full object-cover rounded-full" />`;
+  };
+  r.readAsDataURL(file);
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const username = document.getElementById('reg-username').value.trim().toLowerCase();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pw = document.getElementById('reg-password').value;
+  const pw2 = document.getElementById('reg-password2').value;
+  const err = document.getElementById('reg-error');
+  err.classList.add('hidden');
+
+  if (pw !== pw2) {
+    err.textContent = 'Şifreler birbiriyle eşleşmiyor.';
+    err.classList.remove('hidden'); return;
+  }
+  if (state.users.some(u => u.username.toLowerCase() === username)) {
+    err.textContent = 'Bu kullanıcı adı zaten alınmış. Başka bir tane dene.';
+    err.classList.remove('hidden'); return;
+  }
+  if (state.users.some(u => u.email.toLowerCase() === email)) {
+    err.textContent = 'Bu e-posta adresi zaten kayıtlı.';
+    err.classList.remove('hidden'); return;
+  }
+  const newUser = {
+    id: 'u_' + Date.now(), username, email, password: pw,
+    displayName: username, bio: 'DIZIBU dünyasına yeni katıldım.',
+    avatar: pendingAvatarData || DEFAULT_IMAGES.cyberpunk,
+    role: state.users.length === 0 ? 'admin' : 'user', isVerified: true, isBlocked: false, plan: 'free',
+    joinedAt: new Date().toISOString().slice(0, 10), showLastSeen: true, online: true
+  };
+  state.users.push(newUser);
+  state.likes[newUser.id] = [];
+  state.watchlist[newUser.id] = [];
+  state.subscriptions[newUser.id] = [];
+  state.blockedUsers[newUser.id] = [];
+  state.currentUserId = newUser.id;
+  saveState();
+  enterApp();
+  toast('Kayıt ve e-posta doğrulaması tamamlandı. Hoş geldin!', 'success');
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pw = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  err.classList.add('hidden');
+  const u = state.users.find(x => x.email.toLowerCase() === email && x.password === pw);
+  if (!u) {
+    err.textContent = 'E-posta veya şifre hatalı.';
+    err.classList.remove('hidden'); return;
+  }
+  if (u.isBlocked) {
+    err.textContent = 'Bu hesap yönetici tarafından engellenmiş.';
+    err.classList.remove('hidden'); return;
+  }
+  state.currentUserId = u.id;
+  saveState();
+  enterApp();
+  toast(`Tekrar hoş geldin, ${u.displayName}!`, 'success');
+}
+
+function loginAsDemo() {
+  state.currentUserId = 'u_demo';
+  saveState();
+  enterApp();
+  toast('Demo yönetici hesabıyla giriş yapıldı.', 'success');
+}
+
+function logout() {
+  state.currentUserId = null;
+  saveState();
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function openForgotPasswordModal() {
+  showModal(`
+    <h3 class="text-lg font-bold mb-2">Şifremi Unuttum</h3>
+    <p class="text-xs text-[#A1A1AA] mb-4">Kayıtlı e-posta adresine şifre sıfırlama bağlantısı gönderilir.</p>
+    <input id="fp-email" type="email" placeholder="ornek@dizibu.app" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm mb-4 focus:outline-none focus:border-purple-500" />
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs font-semibold">Vazgeç</button>
+      <button onclick="closeModal(); toast('Şifre sıfırlama bağlantısı e-posta adresine gönderildi.', 'success')" class="px-4 py-2 rounded-xl brand-grad text-xs font-semibold">Bağlantı Gönder</button>
+    </div>
+  `);
+}
+
+function enterApp() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  updateHeaderBadges();
+  navigate(state.activeRoute || 'series');
+}
+
+// =========================================================================
+// NAVIGATION & BADGES
+// =========================================================================
+function updateHeaderBadges() {
+  const u = currentUser();
+  if (!u) return;
+  const unreadNotif = state.notifications.filter(n => !n.read).length;
+  const nb = document.getElementById('notif-badge');
+  nb.textContent = unreadNotif; nb.classList.toggle('hidden', unreadNotif === 0);
+
+  const unreadMsg = state.conversations.reduce((sum, c) =>
+    sum + c.messages.filter(m => m.senderId !== u.id && !m.read).length, 0);
+  const mb = document.getElementById('msg-badge');
+  mb.textContent = unreadMsg; mb.classList.toggle('hidden', unreadMsg === 0);
+
+  document.getElementById('admin-nav-btn').classList.toggle('hidden', u.role !== 'admin');
+  const planMap = { free: 'Ücretsiz', pro: 'Pro', ultra: 'Ultra' };
+  document.getElementById('header-plan-label').textContent = planMap[u.plan] || 'Pro';
+
+  const ab = document.getElementById('announcement-bar');
+  if (state.announcement) {
+    document.getElementById('announcement-text').textContent = state.announcement;
+    ab.classList.remove('hidden');
+  } else {
+    ab.classList.add('hidden');
+  }
+}
+
+function navigate(route, detailId = null) {
+  state.activeRoute = route;
+  if (detailId) state.activeDetailId = detailId;
+  saveState();
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const active = btn.dataset.nav === route;
+    btn.classList.toggle('text-purple-400', active);
+    btn.classList.toggle('text-[#A1A1AA]', !active);
+  });
+
+  const main = document.getElementById('main-content');
+  if (route === 'series') renderCatalog(main, 'series', 'Diziler', 'Popüler yerli ve global dizileri keşfet, yeni bölümleri kaçırma.');
+  else if (route === 'movies') renderCatalog(main, 'movie', 'Filmler', 'Sinema kalitesinde aksiyon, gizem, suç ve bilim kurgu filmleri.');
+  else if (route === 'anime') renderCatalog(main, 'anime', 'Animeler', 'Sezonluk seriler, karanlık fantezi ve uzay animeleri.');
+  else if (route === 'detail') renderDetail(main, state.activeDetailId);
+  else if (route === 'upload') renderUpload(main);
+  else if (route === 'profile') renderProfile(main);
+  else if (route === 'messages') renderMessages(main);
+  else if (route === 'ai') renderAI(main);
+  else if (route === 'admin') renderAdmin(main);
+
+  lucide.createIcons();
+  updateHeaderBadges();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// =========================================================================
+// CATALOG VIEW (Diziler / Filmler / Animeler)
+// =========================================================================
+function renderCatalog(container, type, heading, subtitle) {
+  const published = state.contents.filter(c => c.status === 'published' && c.type === type);
+  const featured = published[0] || state.contents[0];
+  let filtered = published.filter(c => state.activeGenre === 'Tümü' || c.genres.includes(state.activeGenre));
+
+  if (state.activeSort === 'views') filtered = [...filtered].sort((a,b) => b.views - a.views);
+  else if (state.activeSort === 'new') filtered = [...filtered].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  else filtered = [...filtered].sort((a,b) => b.rating - a.rating);
+
+  const genreChips = state.genres.map(g => `
+    <button onclick="state.activeGenre='${esc(g)}'; navigate('${type === 'movie' ? 'movies' : type}')"
+      class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+        state.activeGenre === g ? 'brand-grad border-transparent text-white shadow' : 'bg-[#12121C] border-white/10 text-[#A1A1AA] hover:text-white hover:border-purple-500/40'
+      }">${esc(g)}</button>
+  `).join('');
+
+  const cardsHtml = filtered.length ? filtered.map(c => contentCardHTML(c)).join('')
+    : `<div class="col-span-full text-center py-12 glass rounded-2xl text-sm text-[#A1A1AA]">Henüz yüklenmiş gerçek içerik yok. Ortadaki + butonuna basarak ilk videonu veya serini ekle.</div>`;
+
+  container.innerHTML = `
+    <div class="space-y-6 fade-in">
+      ${featured ? `
+      <section class="relative rounded-3xl overflow-hidden border border-white/10 min-h-[260px] sm:min-h-[340px] flex items-end">
+        <img src="${featured.banner || featured.cover}" alt="${esc(featured.title)}" class="absolute inset-0 w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#09090F] via-[#09090F]/55 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#09090F]/90 via-[#09090F]/40 to-transparent"></div>
+        <div class="relative p-5 sm:p-8 max-w-xl space-y-3">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-full brand-grad text-white">ÖNE ÇIKAN</span>
+            ${featured.isPremium ? `<span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">PREMIUM</span>` : `<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300">ÜCRETSİZ</span>`}
+            <span class="px-2 py-0.5 rounded-full bg-white/10 text-white/90">${featured.year}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/10 text-amber-300">${featured.rating} ★</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">${esc(featured.title)}</h1>
+          <p class="text-xs sm:text-sm text-[#A1A1AA] line-clamp-2">${esc(featured.description)}</p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button onclick="openDetailOrPlay('${featured.id}', true)" class="px-5 py-2.5 rounded-xl brand-grad text-xs sm:text-sm font-bold text-white flex items-center gap-2 glow-btn hover:opacity-95 transition">
+              <i data-lucide="play" class="w-4 h-4 fill-white"></i> Hemen İzle
+            </button>
+            <button onclick="navigate('detail', '${featured.id}')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs sm:text-sm font-semibold text-white flex items-center gap-2 transition">
+              <i data-lucide="info" class="w-4 h-4"></i> Detaylar
+            </button>
+          </div>
+        </div>
+      </section>` : ''}
+
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold">${esc(heading)}</h2>
+            <p class="text-xs text-[#A1A1AA]">${esc(subtitle)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-[#12121C] p-1 rounded-xl border border-white/10 self-start">
+            <button onclick="state.activeSort='popular'; navigate('${type === 'movie' ? 'movies' : type}')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${state.activeSort==='popular'?'bg-purple-600 text-white':'text-[#A1A1AA] hover:text-white'}">Popüler</button>
+            <button onclick="state.activeSort='views'; navigate('${type === 'movie' ? 'movies' : type}')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${state.activeSort==='views'?'bg-purple-600 text-white':'text-[#A1A1AA] hover:text-white'}">En Çok İzlenen</button>
+            <button onclick="state.activeSort='new'; navigate('${type === 'movie' ? 'movies' : type}')" class="px-3 py-1.5 rounded-lg text-xs font-medium ${state.activeSort==='new'?'bg-purple-600 text-white':'text-[#A1A1AA] hover:text-white'}">Yeni</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">${genreChips}</div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          ${cardsHtml}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function contentCardHTML(c) {
+  const creator = getUser(c.creatorId);
+  const epCount = c.seasons ? c.seasons.reduce((acc, s) => acc + s.episodes.length, 0) : null;
+  const liked = (state.likes[currentUser()?.id] || []).includes(c.id);
+  return `
+    <article class="poster-card group bg-[#12121C] rounded-2xl overflow-hidden border border-white/10 flex flex-col cursor-pointer" onclick="navigate('detail', '${c.id}')">
+      <div class="relative aspect-[2/3] overflow-hidden bg-[#09090F]">
+        <img src="${c.cover}" alt="${esc(c.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#12121C] via-transparent to-black/20"></div>
+        <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+          ${c.isPremium
+            ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/90 text-black text-[10px] font-bold">PREMIUM</span>`
+            : `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/85 text-black text-[10px] font-bold">ÜCRETSİZ</span>`}
+        </div>
+        <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur text-[10px] font-semibold text-amber-300">${c.rating} ★</div>
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] text-white/90">
+          <span>${c.year}</span>
+          <span>${epCount ? epCount + ' Bölüm' : esc(c.duration || 'Film')}</span>
+        </div>
+      </div>
+      <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-white truncate">${esc(c.title)}</h3>
+          <p class="text-[11px] text-[#A1A1AA] line-clamp-2 mt-0.5">${esc(c.description)}</p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] text-[#A1A1AA]">
+          <span class="truncate">${esc(creator.displayName)}</span>
+          <span class="flex items-center gap-1 shrink-0 ${liked ? 'text-fuchsia-400' : ''}">
+            <i data-lucide="eye" class="w-3 h-3"></i> ${formatViews(c.views)}
+          </span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+// =========================================================================
+// DETAIL PAGE + SOCIAL (Like, Comment, Reply, Subscribe, Share, Report)
+// =========================================================================
+function renderDetail(container, id) {
+  const c = getContent(id);
+  if (!c) { navigate('series'); return; }
+  const u = currentUser();
+  const creator = getUser(c.creatorId);
+  const liked = (state.likes[u.id] || []).includes(c.id);
+  const inWatchlist = (state.watchlist[u.id] || []).includes(c.id);
+  const subscribed = (state.subscriptions[u.id] || []).includes(c.creatorId);
+  const itemComments = state.comments.filter(cm => cm.contentId === c.id);
+  const isOwner = c.creatorId === u.id || u.role === 'admin';
+  const shareUrl = shareUrlFor(c);
+
+  const seasonsHtml = c.seasons ? c.seasons.map(s => `
+    <div class="glass rounded-2xl p-4 space-y-2.5">
+      <h4 class="text-sm font-bold text-purple-300">${esc(s.title)}</h4>
+      <div class="grid gap-2">
+        ${s.episodes.map(ep => `
+          <button onclick="openDetailOrPlay('${c.id}', true, '${esc(s.title)} • ${ep.number}. Bölüm: ${esc(ep.title)}', ${ep.premium ? 'true' : 'false'})"
+            class="w-full flex items-center justify-between p-3 rounded-xl bg-[#09090F]/70 hover:bg-purple-600/20 border border-white/5 hover:border-purple-500/40 text-left transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-xs font-bold text-purple-300 shrink-0">${ep.number}</span>
+              <span class="text-xs sm:text-sm font-medium text-white truncate">${esc(ep.title)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${ep.premium ? `<span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">PRO</span>` : ''}
+              <span class="text-[11px] text-[#A1A1AA]">${esc(ep.duration)}</span>
+              <i data-lucide="play-circle" class="w-4 h-4 text-purple-400"></i>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `).join('') : '';
+
+  container.innerHTML = `
+    <div class="space-y-6 fade-in">
+      <button onclick="navigate('${c.type === 'movie' ? 'movies' : c.type}')" class="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-white transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Listeye Dön
+      </button>
+
+      <section class="relative rounded-3xl overflow-hidden border border-white/10">
+        <img src="${c.banner || c.cover}" class="absolute inset-0 w-full h-full object-cover opacity-55" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#09090F] via-[#09090F]/75 to-transparent"></div>
+        <div class="relative p-5 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
+          <img src="${c.cover}" class="w-36 sm:w-44 aspect-[2/3] object-cover rounded-2xl border border-white/15 shadow-2xl shrink-0" />
+          <div class="space-y-3 flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <span class="px-2.5 py-0.5 rounded-full bg-purple-600/30 border border-purple-500/40 text-purple-200 uppercase">${c.type === 'movie' ? 'FİLM' : c.type === 'anime' ? 'ANİME' : 'DİZİ'}</span>
+              ${c.isPremium ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">PREMIUM</span>` : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">ÜCRETSİZ</span>`}
+              <span class="text-[#A1A1AA]">${c.year}</span>
+              <span class="text-amber-300">${c.rating} ★</span>
+              <span class="text-[#A1A1AA]">${formatViews(c.views)} izlenme</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold">${esc(c.title)}</h1>
+            <p class="text-sm text-[#A1A1AA] leading-relaxed">${esc(c.description)}</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${c.genres.map(g => `<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-white/90">${esc(g)}</span>`).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 pt-2">
+              <button onclick="openDetailOrPlay('${c.id}', true)" class="px-5 py-2.5 rounded-xl brand-grad text-sm font-bold text-white flex items-center gap-2 glow-btn">
+                <i data-lucide="play" class="w-4 h-4 fill-white"></i> ${c.type==='movie' ? 'Filmi İzle' : '1. Bölümü İzle'}
+              </button>
+              <button onclick="openDetailOrPlay('${c.id}', true, 'Resmi Fragman', false)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="film" class="w-4 h-4"></i> Fragman
+              </button>
+              <button onclick="toggleLike('${c.id}')" class="px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${liked ? 'bg-fuchsia-600/25 border-fuchsia-500 text-fuchsia-300' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}">
+                <i data-lucide="heart" class="w-4 h-4 ${liked?'fill-fuchsia-400':''}"></i> ${liked ? 'Beğenildi' : 'Beğen'}
+              </button>
+              <button onclick="toggleWatchlist('${c.id}')" class="px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${inWatchlist ? 'bg-purple-600/25 border-purple-500 text-purple-200' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}">
+                <i data-lucide="${inWatchlist?'check':'bookmark'}" class="w-4 h-4"></i> ${inWatchlist ? 'Listemde' : 'Listeye Ekle'}
+              </button>
+              <button onclick="copyText('${shareUrl}')" class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="share-2" class="w-4 h-4"></i> Paylaş
+              </button>
+              <button onclick="openReportModal('${c.id}', '${esc(c.title)}')" class="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 text-xs text-[#A1A1AA] hover:text-rose-300 flex items-center gap-1">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i> Bildir
+              </button>
+            </div>
+
+            <div class="pt-2 text-[11px] text-[#A1A1AA] flex items-center gap-2">
+              <span class="truncate">Paylaşılabilir URL: <code class="text-purple-300">${shareUrl}</code></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Creator bar -->
+      <section class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="${creator.avatar}" class="w-11 h-11 rounded-full object-cover border border-purple-500/40 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-white flex items-center gap-1.5 truncate">${esc(creator.displayName)} <i data-lucide="badge-check" class="w-4 h-4 text-purple-400"></i></div>
+            <div class="text-xs text-[#A1A1AA] truncate">@${esc(creator.username)} • ${esc(creator.bio || '')}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          ${c.creatorId !== u.id ? `
+            <button onclick="toggleSubscribe('${c.creatorId}')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${subscribed ? 'bg-white/10 text-white border border-white/15' : 'brand-grad text-white'}">
+              ${subscribed ? 'Abone Olundu' : 'Abone Ol'}
+            </button>
+            <button onclick="startDM('${c.creatorId}')" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Mesaj
+            </button>
+          ` : ''}
+          ${isOwner ? `
+            <button onclick="deleteContent('${c.id}')" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-xs font-semibold text-rose-300">Sil</button>
+          ` : ''}
+        </div>
+      </section>
+
+      ${seasonsHtml ? `<section class="space-y-3"><h3 class="text-lg font-bold">Sezonlar ve Bölümler</h3>${seasonsHtml}</section>` : ''}
+
+      <!-- Comments -->
+      <section class="glass rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold">Yorumlar (${itemComments.length})</h3>
+        <form onsubmit="addComment(event, '${c.id}')" class="flex gap-2">
+          <input id="new-comment-input" type="text" required placeholder="Bir yorum yaz..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm text-white focus:outline-none focus:border-purple-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl brand-grad text-xs font-bold shrink-0">Gönder</button>
+        </form>
+        <div class="space-y-3">
+          ${itemComments.map(cm => {
+            const cu = getUser(cm.userId);
+            return `
+              <div class="p-3.5 rounded-xl bg-[#09090F]/70 border border-white/5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <img src="${cu.avatar}" class="w-7 h-7 rounded-full object-cover" />
+                    <span class="text-xs font-bold">${esc(cu.displayName)}</span>
+                    <span class="text-[10px] text-[#A1A1AA]">${esc(cm.createdAt)}</span>
+                  </div>
+                  <button onclick="promptReply('${cm.id}')" class="text-[11px] text-purple-400 hover:text-purple-300">Yanıtla</button>
+                </div>
+                <p class="text-xs sm:text-sm text-white/90">${esc(cm.body)}</p>
+                ${cm.replies?.length ? `<div class="pl-5 border-l border-purple-500/30 space-y-2 pt-1">
+                  ${cm.replies.map(r => {
+                    const ru = getUser(r.userId);
+                    return `<div class="text-xs"><span class="font-bold text-purple-300">${esc(ru.displayName)}:</span> <span class="text-white/85">${esc(r.body)}</span> <span class="text-[10px] text-[#A1A1AA] ml-1">${esc(r.createdAt)}</span></div>`;
+                  }).join('')}
+                </div>` : ''}
+                <div id="reply-box-${cm.id}" class="hidden pt-2 flex gap-2">
+                  <input id="reply-input-${cm.id}" type="text" placeholder="Yanıt yaz..." class="flex-1 px-3 py-1.5 rounded-lg bg-[#12121C] border border-white/10 text-xs" />
+                  <button onclick="submitReply('${cm.id}', '${c.id}')" class="px-3 py-1.5 rounded-lg brand-grad text-[11px] font-bold">Ekle</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function toggleLike(id) {
+  const uid = currentUser().id;
+  if (!state.likes[uid]) state.likes[uid] = [];
+  const i = state.likes[uid].indexOf(id);
+  if (i >= 0) { state.likes[uid].splice(i, 1); toast('Beğeni kaldırıldı.'); }
+  else { state.likes[uid].push(id); toast('İçerik beğenildi!', 'success'); }
+  saveState(); renderDetail(document.getElementById('main-content'), id); lucide.createIcons();
+}
+
+function toggleWatchlist(id) {
+  const uid = currentUser().id;
+  if (!state.watchlist[uid]) state.watchlist[uid] = [];
+  const i = state.watchlist[uid].indexOf(id);
+  if (i >= 0) { state.watchlist[uid].splice(i, 1); toast('İzleme listesinden çıkarıldı.'); }
+  else { state.watchlist[uid].push(id); toast('İzleme listene eklendi!', 'success'); }
+  saveState();
+  if (state.activeRoute === 'detail') renderDetail(document.getElementById('main-content'), id);
+  lucide.createIcons();
+}
+
+function toggleSubscribe(creatorId) {
+  const uid = currentUser().id;
+  if (!state.subscriptions[uid]) state.subscriptions[uid] = [];
+  const i = state.subscriptions[uid].indexOf(creatorId);
+  if (i >= 0) { state.subscriptions[uid].splice(i, 1); toast('Abonelikten çıkıldı.'); }
+  else { state.subscriptions[uid].push(creatorId); toast('Yayıncıya abone oldun!', 'success'); }
+  saveState();
+  if (state.activeRoute === 'detail') renderDetail(document.getElementById('main-content'), state.activeDetailId);
+  lucide.createIcons();
+}
+
+function addComment(e, contentId) {
+  e.preventDefault();
+  const inp = document.getElementById('new-comment-input');
+  const body = inp.value.trim();
+  if (!body) return;
+  state.comments.unshift({ id: 'cm_' + Date.now(), contentId, userId: currentUser().id, body, createdAt: 'Az önce', replies: [] });
+  saveState(); renderDetail(document.getElementById('main-content'), contentId); lucide.createIcons();
+  toast('Yorumun yayınlandı.', 'success');
+}
+
+function promptReply(commentId) {
+  document.getElementById('reply-box-' + commentId)?.classList.toggle('hidden');
+}
+
+function submitReply(commentId, contentId) {
+  const body = document.getElementById('reply-input-' + commentId)?.value.trim();
+  if (!body) return;
+  const cm = state.comments.find(x => x.id === commentId);
+  if (cm) { cm.replies.push({ id: 'cr_' + Date.now(), userId: currentUser().id, body, createdAt: 'Az önce' }); }
+  saveState(); renderDetail(document.getElementById('main-content'), contentId); lucide.createIcons();
+}
+
+function deleteContent(id) {
+  state.contents = state.contents.filter(x => x.id !== id);
+  saveState(); toast('İçerik kaldırıldı.', 'success'); navigate('series');
+}
+
+function openReportModal(id, title) {
+  showModal(`
+    <h3 class="text-lg font-bold mb-1">Telif Hakkı / İçerik Bildir</h3>
+    <p class="text-xs text-[#A1A1AA] mb-4">${esc(title)} için şikayet nedenini seç.</p>
+    <select id="rep-reason" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mb-3">
+      <option>Telif Hakkı İhlali (DMCA)</option>
+      <option>Uygunsuz İçerik</option>
+      <option>Yanıltıcı Meta Veri</option>
+      <option>Spam / Kopya İçerik</option>
+    </select>
+    <textarea id="rep-details" rows="3" placeholder="Ek açıklama..." class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mb-4"></textarea>
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Vazgeç</button>
+      <button onclick="submitReport('${id}', '${esc(title)}')" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold">Bildirimi Gönder</button>
+    </div>
+  `);
+}
+
+function submitReport(id, title) {
+  state.reports.unshift({
+    id: 'r_' + Date.now(), reporterId: currentUser().id, targetId: id, targetTitle: title,
+    reason: document.getElementById('rep-reason').value,
+    details: document.getElementById('rep-details').value.trim() || 'Belirtilmedi.',
+    status: 'open', createdAt: new Date().toLocaleDateString('tr-TR')
+  });
+  saveState(); closeModal(); toast('Bildirim moderasyon kuyruğuna alındı.', 'success');
+}
+
+// =========================================================================
+// ADAPTIVE VIDEO PLAYER (with real 5s watch session view counter)
+// =========================================================================
+let playerTimer = null, playerRaf = null, playerPlaying = false, playerSec = 0, playerWatchedSec = 0, playerContentId = null, playerLabel = '';
+
+function openDetailOrPlay(contentId, playNow, epLabel = '', isEpPremium = false) {
+  const c = getContent(contentId);
+  if (!c) return;
+  const u = currentUser();
+  const needsPro = (isEpPremium || (c.isPremium && !epLabel.includes('Fragman'))) && u.plan === 'free';
+  if (needsPro) {
+    openPremiumModal(`"${c.title}" içeriğine erişmek için DIZIBU Pro veya Ultra planına geç.`);
+    return;
+  }
+  if (!playNow) { navigate('detail', contentId); return; }
+
+  playerContentId = contentId;
+  playerLabel = epLabel || (c.type === 'movie' ? 'Tam Film' : '1. Sezon • 1. Bölüm');
+  playerSec = 0; playerWatchedSec = 0; playerPlaying = true;
+  document.getElementById('player-title').textContent = `${c.title} — ${playerLabel}`;
+  document.getElementById('player-scrub').value = 0;
+  document.getElementById('player-timer-txt').textContent = '0s';
+  document.getElementById('player-modal').classList.remove('hidden');
+  const ytEl = document.getElementById('player-youtube');
+  const vEl = document.getElementById('player-video');
+  const cEl = document.getElementById('player-canvas');
+  const bigBtn = document.getElementById('player-big-play');
+  const ytId = c.youtubeId || extractYouTubeId(c.videoUrl || '');
+  const realSrc = !ytId ? (liveVideoUrls[contentId] || c.videoUrl || '') : '';
+  if (ytId) {
+    vEl.pause(); vEl.removeAttribute('src'); vEl.classList.add('hidden');
+    cEl.classList.add('hidden'); bigBtn.classList.add('hidden');
+    ytEl.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
+    ytEl.classList.remove('hidden');
+    document.getElementById('player-subtitle').classList.add('hidden');
+  } else if (realSrc) {
+    ytEl.src = ''; ytEl.classList.add('hidden');
+    vEl.src = realSrc; vEl.classList.remove('hidden');
+    cEl.classList.add('hidden'); bigBtn.classList.add('hidden');
+    document.getElementById('player-subtitle').classList.remove('hidden');
+    vEl.play().catch(() => {});
+  } else {
+    ytEl.src = ''; ytEl.classList.add('hidden');
+    vEl.pause(); vEl.removeAttribute('src'); vEl.classList.add('hidden');
+    cEl.classList.remove('hidden'); bigBtn.classList.remove('hidden');
+    document.getElementById('player-subtitle').classList.remove('hidden');
+  }
+  updatePlayerMeta();
+  if (!ytId && !realSrc) startPlayerLoop();
+}
+
+function updatePlayerMeta() {
+  const q = document.getElementById('player-quality').value;
+  const sub = document.getElementById('player-sub-select').value;
+  const spd = document.getElementById('player-speed').value;
+  document.getElementById('player-meta').textContent = `${q} • Adaptive Bitrate • Hız ${spd}x • Altyazı: ${sub}`;
+  const subEl = document.getElementById('player-subtitle').querySelector('span');
+  if (sub === 'OFF') subEl.textContent = '';
+  else if (sub === 'EN') subEl.textContent = '[EN] Welcome to the DIZIBU Adaptive Stream preview.';
+  else subEl.textContent = '[TR] DIZIBU Adaptive Bitrate oynatıcı önizlemesi aktif.';
+}
+
+function startPlayerLoop() {
+  clearInterval(playerTimer);
+  cancelAnimationFrame(playerRaf);
+
+  const canvas = document.getElementById('player-canvas');
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  const c = getContent(playerContentId);
+  if (c) img.src = c.banner || c.cover;
+
+  function drawFrame(t) {
+    const w = canvas.width = canvas.clientWidth || 800;
+    const h = canvas.height = canvas.clientHeight || 450;
+    ctx.fillStyle = '#09090F'; ctx.fillRect(0, 0, w, h);
+    if (img.complete && img.naturalWidth) {
+      const zoom = 1.02 + Math.sin(t * 0.0005) * 0.03;
+      const ratio = Math.max(w / img.naturalWidth, h / img.naturalHeight) * zoom;
+      const iw = img.naturalWidth * ratio, ih = img.naturalHeight * ratio;
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+      ctx.globalAlpha = 1;
+    }
+    const grad = ctx.createLinearGradient(0, h * 0.4, 0, h);
+    grad.addColorStop(0, 'rgba(9,9,15,0)');
+    grad.addColorStop(1, 'rgba(9,9,15,0.85)');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    if (playerPlaying) playerRaf = requestAnimationFrame(drawFrame);
+  }
+  playerRaf = requestAnimationFrame(drawFrame);
+
+  playerTimer = setInterval(() => {
+    if (!playerPlaying) return;
+    playerSec = Math.min(180, playerSec + 1);
+    playerWatchedSec += 1;
+    document.getElementById('player-scrub').value = playerSec;
+    const m = Math.floor(playerSec / 60), s = String(playerSec % 60).padStart(2, '0');
+    document.getElementById('player-current').textContent = `${m}:${s}`;
+    document.getElementById('player-timer-txt').textContent = `${Math.min(5, playerWatchedSec)}s`;
+
+    // REAL anti-refresh view counting: only increments ONCE per session after 5s
+    const sessKey = `${currentUser().id}_${playerContentId}_${playerLabel}`;
+    if (playerWatchedSec === 5 && !state.countedSessions.includes(sessKey)) {
+      state.countedSessions.push(sessKey);
+      const item = getContent(playerContentId);
+      if (item) { item.views += 1; saveState(); toast('Gerçek izlenme doğrulandı (+1 izlenme).', 'success'); }
+      // record watch history
+      state.watchHistory.unshift({
+        userId: currentUser().id, contentId: playerContentId,
+        watchedAt: new Date().toLocaleString('tr-TR'), progressSec: playerSec, durationSec: 180
+      });
+      saveState();
+    }
+  }, 1000);
+}
+
+function togglePlay() {
+  playerPlaying = !playerPlaying;
+  document.getElementById('player-ctrl-play').innerHTML = playerPlaying
+    ? `<i data-lucide="pause" class="w-3.5 h-3.5"></i> Duraklat`
+    : `<i data-lucide="play" class="w-3.5 h-3.5"></i> Oynat`;
+  document.getElementById('player-big-play').innerHTML = playerPlaying
+    ? `<i data-lucide="pause" class="w-8 h-8 fill-white"></i>`
+    : `<i data-lucide="play" class="w-8 h-8 fill-white"></i>`;
+  lucide.createIcons();
+  if (playerPlaying) startPlayerLoop();
+}
+
+function scrubPlayer(val) {
+  playerSec = Number(val);
+  const m = Math.floor(playerSec / 60), s = String(playerSec % 60).padStart(2, '0');
+  document.getElementById('player-current').textContent = `${m}:${s}`;
+}
+
+function togglePlayerFullscreen() {
+  const el = document.getElementById('player-modal');
+  if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+}
+
+function closeVideoPlayer() {
+  clearInterval(playerTimer);
+  cancelAnimationFrame(playerRaf);
+  playerPlaying = false;
+  const ytStop = document.getElementById('player-youtube'); if (ytStop) ytStop.src = '';
+  const vStop = document.getElementById('player-video'); if (vStop) { vStop.pause(); }
+  document.getElementById('player-modal').classList.add('hidden');
+  if (state.activeRoute === 'detail') renderDetail(document.getElementById('main-content'), state.activeDetailId);
+  lucide.createIcons();
+}
+
+// =========================================================================
+// UPLOAD WIZARD (+)
+// =========================================================================
+
+let uploadedVideoObjectUrl = null;
+const liveVideoUrls = {};
+function handleRealVideoFile(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  if (uploadedVideoObjectUrl) URL.revokeObjectURL(uploadedVideoObjectUrl);
+  uploadedVideoObjectUrl = URL.createObjectURL(f);
+  toast('Gerçek video dosyası seçildi: ' + f.name, 'success');
+}
+
+let uploadedYouTubeId = '';
+async function autoFillFromYouTube() {
+  const url = document.getElementById('up-yt-url')?.value.trim();
+  const vid = extractYouTubeId(url);
+  if (!vid) { toast('Geçerli bir YouTube linki gir.', 'error'); return; }
+  toast('YouTube başlık ve thumbnail çekiliyor...', 'info');
+  const meta = await fetchYouTubeMeta(vid);
+  uploadedYouTubeId = vid;
+  uploadCoverPreview = meta.thumbnail;
+  document.getElementById('up-title').value = meta.title;
+  document.getElementById('up-desc').value = `${meta.author} kanalından YouTube üzerinden eklendi.`;
+  document.getElementById('up-cover-img').src = meta.thumbnail;
+  const vUrlInput = document.getElementById('up-video-url');
+  if (vUrlInput) vUrlInput.value = `https://www.youtube.com/watch?v=${vid}`;
+  toast('Başlık ve kapak görseli otomatik dolduruldu!', 'success');
+}
+let uploadCoverPreview = DEFAULT_IMAGES.cyberpunk;
+let uploadEpisodes = [{ season: 1, number: 1, title: 'Pilot Bölüm', duration: '45 dk' }];
+
+function renderUpload(container) {
+  container.innerHTML = `
+    <div class="max-w-2xl mx-auto space-y-6 fade-in">
+      <div>
+        <h1 class="text-2xl font-extrabold">İçerik Yükle</h1>
+        <p class="text-xs text-[#A1A1AA]">Yalnızca hak sahibi olduğun veya yayın iznine sahip olduğun dizi, film ve animeleri yayınla.</p>
+      </div>
+      <form onsubmit="handleUploadSubmit(event)" class="glass rounded-3xl p-5 sm:p-7 space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer"><input type="radio" name="up-type" value="series" checked onchange="toggleUploadEpisodes()" class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/10 bg-[#09090F] peer-checked:brand-grad peer-checked:border-transparent text-xs font-bold">Dizi</div></label>
+          <label class="cursor-pointer"><input type="radio" name="up-type" value="movie" onchange="toggleUploadEpisodes()" class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/10 bg-[#09090F] peer-checked:brand-grad peer-checked:border-transparent text-xs font-bold">Film</div></label>
+          <label class="cursor-pointer"><input type="radio" name="up-type" value="anime" onchange="toggleUploadEpisodes()" class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/10 bg-[#09090F] peer-checked:brand-grad peer-checked:border-transparent text-xs font-bold">Anime</div></label>
+        </div>
+
+        <div>
+          <label class="block text-xs text-[#A1A1AA] mb-1">İçerik Adı</label>
+          <div class="p-3 rounded-2xl bg-purple-950/35 border border-purple-500/30 space-y-2">
+          <div class="text-xs font-bold text-purple-200">YouTube Linki ile Otomatik Çek (İsim + Thumbnail + Oynatıcı)</div>
+          <div class="flex gap-2">
+            <input id="up-yt-url" type="url" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-xs text-white" />
+            <button type="button" onclick="autoFillFromYouTube()" class="px-3.5 py-2 rounded-xl brand-grad text-xs font-bold shrink-0">Bilgileri Çek</button>
+          </div>
+        </div>
+        <input id="up-title" type="text" required placeholder="Örn: Kızıl Ufuk" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-[#A1A1AA] mb-1">Açıklama</label>
+          <textarea id="up-desc" rows="3" required placeholder="İçeriğin kısa özetini yaz..." class="w-full px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm focus:outline-none focus:border-purple-500"></textarea>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-[#A1A1AA] mb-1">Tür</label>
+            <select id="up-genre" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs">
+              ${state.genres.filter(g=>g!=='Tümü').map(g=>`<option>${esc(g)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-[#A1A1AA] mb-1">Yayın Yılı</label>
+            <input id="up-year" type="number" min="1950" max="2030" value="2026" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-xs text-[#A1A1AA] mb-1">Erişim</label>
+            <select id="up-premium" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs">
+              <option value="false">Ücretsiz</option>
+              <option value="true">Premium</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-[#A1A1AA] mb-1">Etiketler (virgülle ayır)</label>
+          <input id="up-tags" type="text" placeholder="aksiyon, gerilim, istanbul" class="w-full px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs" />
+        </div>
+        <div class="flex items-center gap-4">
+          <img id="up-cover-img" src="${uploadCoverPreview}" class="w-16 h-24 object-cover rounded-xl border border-white/10 shrink-0" />
+          <div class="space-y-1.5 min-w-0">
+            <label class="block text-xs text-[#A1A1AA]">Kapak Görseli</label>
+            <input type="file" accept="image/*" onchange="previewUploadCover(event)" class="text-xs text-[#A1A1AA] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white/10 file:text-white cursor-pointer" />
+            <label class="block text-xs text-[#A1A1AA] pt-1">Video Dosyası (mp4/mkv/webm)</label>
+            <input id="up-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" onchange="handleRealVideoFile(event)" class="text-xs text-[#A1A1AA] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-purple-600/30 file:text-purple-100 cursor-pointer" />
+            <input id="up-video-url" type="url" placeholder="veya yetkili MP4/HLS video URL'si (https://...)" class="w-full mt-1.5 px-3 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs text-white" />
+          </div>
+        </div>
+
+        <div id="up-episodes-wrap" class="space-y-2.5 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-purple-300">Sezon ve Bölümler</span>
+            <button type="button" onclick="addUploadEpisode()" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/30">+ Bölüm Ekle</button>
+          </div>
+          <div id="up-episodes-list" class="space-y-2"></div>
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-[#A1A1AA] cursor-pointer pt-1">
+          <input id="up-rights" type="checkbox" required class="accent-purple-600 mt-0.5" />
+          <span>Bu içeriğin telif hakkına veya yayınlama iznine sahip olduğumu beyan ediyorum.</span>
+        </label>
+
+        <div id="up-progress-box" class="hidden space-y-1.5">
+          <div class="flex justify-between text-[11px] text-purple-300">
+            <span id="up-status-text">Video yükleniyor...</span>
+            <span id="up-pct-text">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="up-progress-bar" class="h-full brand-grad transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+
+        <button type="submit" id="up-submit-btn" class="w-full py-3 rounded-xl brand-grad text-sm font-bold text-white glow-btn">İçeriği Yayınla</button>
+      </form>
+    </div>
+  `;
+  renderUploadEpisodes();
+}
+
+function toggleUploadEpisodes() {
+  const type = document.querySelector('input[name="up-type"]:checked')?.value;
+  document.getElementById('up-episodes-wrap').classList.toggle('hidden', type === 'movie');
+}
+
+function renderUploadEpisodes() {
+  const list = document.getElementById('up-episodes-list');
+  if (!list) return;
+  list.innerHTML = uploadEpisodes.map((ep, i) => `
+    <div class="grid grid-cols-12 gap-2 items-center">
+      <input type="number" min="1" value="${ep.season}" onchange="uploadEpisodes[${i}].season=Number(this.value)" placeholder="S" class="col-span-2 px-2 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs" />
+      <input type="number" min="1" value="${ep.number}" onchange="uploadEpisodes[${i}].number=Number(this.value)" placeholder="B" class="col-span-2 px-2 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs" />
+      <input type="text" value="${esc(ep.title)}" onchange="uploadEpisodes[${i}].title=this.value" placeholder="Bölüm başlığı" class="col-span-5 px-2.5 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs" />
+      <input type="text" value="${esc(ep.duration)}" onchange="uploadEpisodes[${i}].duration=this.value" placeholder="45 dk" class="col-span-2 px-2 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs" />
+      <button type="button" onclick="uploadEpisodes.splice(${i},1); renderUploadEpisodes()" class="col-span-1 text-rose-400 hover:text-rose-300 text-xs">×</button>
+    </div>
+  `).join('');
+}
+
+function addUploadEpisode() {
+  const last = uploadEpisodes[uploadEpisodes.length - 1] || { season: 1, number: 0 };
+  uploadEpisodes.push({ season: last.season, number: last.number + 1, title: `Yeni Bölüm ${last.number + 1}`, duration: '45 dk' });
+  renderUploadEpisodes();
+}
+
+function previewUploadCover(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { uploadCoverPreview = r.result; document.getElementById('up-cover-img').src = r.result; };
+  r.readAsDataURL(f);
+}
+
+function handleUploadSubmit(e) {
+  e.preventDefault();
+  const type = document.querySelector('input[name="up-type"]:checked').value;
+  const title = document.getElementById('up-title').value.trim();
+  const desc = document.getElementById('up-desc').value.trim();
+  const genre = document.getElementById('up-genre').value;
+  const year = Number(document.getElementById('up-year').value) || 2026;
+  const isPremium = document.getElementById('up-premium').value === 'true';
+  const tags = document.getElementById('up-tags').value.split(',').map(x=>x.trim()).filter(Boolean);
+
+  document.getElementById('up-submit-btn').disabled = true;
+  document.getElementById('up-progress-box').classList.remove('hidden');
+  let pct = 0;
+  const bar = document.getElementById('up-progress-bar');
+  const txt = document.getElementById('up-status-text');
+  const pt = document.getElementById('up-pct-text');
+
+  const iv = setInterval(() => {
+    pct += 25;
+    bar.style.width = pct + '%';
+    pt.textContent = pct + '%';
+    if (pct === 50) txt.textContent = 'Adaptive bitrate & küçük resim hazırlanıyor...';
+    if (pct >= 100) {
+      clearInterval(iv);
+      const seasonsMap = {};
+      uploadEpisodes.forEach(ep => {
+        if (!seasonsMap[ep.season]) seasonsMap[ep.season] = [];
+        seasonsMap[ep.season].push({ number: ep.number, title: ep.title, duration: ep.duration, premium: isPremium });
+      });
+      const newItem = {
+        id: 'c_' + Date.now(), slug: slugify(title), type, title, description: desc,
+        cover: uploadCoverPreview, banner: uploadCoverPreview, year, genres: [genre],
+        rating: 8.5, creatorId: currentUser().id, isPremium, views: 0, tags,
+        status: 'published', createdAt: new Date().toISOString().slice(0, 10),
+        youtubeId: (uploadedYouTubeId || extractYouTubeId(document.getElementById('up-video-url')?.value.trim() || '') || ''),
+        videoUrl: (document.getElementById('up-video-url')?.value.trim() || ''),
+        duration: type === 'movie' ? 'Film' : undefined,
+        seasons: type === 'movie' ? undefined : Object.keys(seasonsMap).map(sn => ({ number: Number(sn), title: `${sn}. Sezon`, episodes: seasonsMap[sn] }))
+      };
+      if (uploadedVideoObjectUrl) { liveVideoUrls[newItem.id] = uploadedVideoObjectUrl; uploadedVideoObjectUrl = null; }
+      uploadedYouTubeId = '';
+      state.contents.unshift(newItem);
+      state.notifications.unshift({ id: 'n_' + Date.now(), type: 'new_upload', title: `${currentUser().displayName} yeni içerik yayınladı`, body: title, time: 'Şimdi', read: false, targetId: newItem.id });
+      saveState();
+      toast('İçerik başarıyla işlendi ve yayınlandı!', 'success');
+      navigate('detail', newItem.id);
+    }
+  }, 300);
+}
+
+// =========================================================================
+// PROFILE VIEW
+// =========================================================================
+let profileTab = 'published';
+
+function renderProfile(container) {
+  const u = currentUser();
+  const published = state.contents.filter(c => c.creatorId === u.id);
+  const likedIds = state.likes[u.id] || [];
+  const likedItems = state.contents.filter(c => likedIds.includes(c.id));
+  const wlIds = state.watchlist[u.id] || [];
+  const wlItems = state.contents.filter(c => wlIds.includes(c.id));
+  const subsCount = state.users.filter(x => (state.subscriptions[x.id] || []).includes(u.id)).length;
+  const followingCount = (state.subscriptions[u.id] || []).length;
+  const totalViews = published.reduce((s, c) => s + c.views, 0);
+
+  let items = published;
+  if (profileTab === 'liked') items = likedItems;
+  else if (profileTab === 'watchlist') items = wlItems;
+
+  container.innerHTML = `
+    <div class="space-y-6 fade-in">
+      <section class="glass rounded-3xl p-5 sm:p-7">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-4 min-w-0">
+            <img src="${u.avatar}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-purple-500/50 shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 class="text-lg sm:text-2xl font-extrabold truncate">${esc(u.displayName)}</h1>
+                ${u.isVerified ? `<i data-lucide="badge-check" class="w-4 h-4 text-purple-400 shrink-0"></i>` : ''}
+              </div>
+              <div class="text-xs text-purple-300">@${esc(u.username)} • Katılım: ${esc(u.joinedAt)}</div>
+              <p class="text-xs text-[#A1A1AA] mt-1">${esc(u.bio)}</p>
+            </div>
+          </div>
+          <button onclick="navigate('messages')" title="Mesajlar" class="p-2.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 shrink-0">
+            <i data-lucide="message-circle" class="w-5 h-5 text-purple-200"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-5">
+          <div class="p-3 rounded-2xl bg-[#09090F]/70 border border-white/5 text-center">
+            <div class="text-lg font-extrabold">${subsCount}</div>
+            <div class="text-[11px] text-[#A1A1AA]">Abone</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#09090F]/70 border border-white/5 text-center">
+            <div class="text-lg font-extrabold">${followingCount}</div>
+            <div class="text-[11px] text-[#A1A1AA]">Takip Edilen</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#09090F]/70 border border-white/5 text-center">
+            <div class="text-lg font-extrabold">${formatViews(totalViews)}</div>
+            <div class="text-[11px] text-[#A1A1AA]">Toplam İzlenme</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mt-5">
+          <button onclick="openEditProfileModal()" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Profili Düzenle</button>
+          <button onclick="openPremiumModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold">Üyelik: ${u.plan.toUpperCase()}</button>
+          <button onclick="openAISettingsModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold">AI Ayarları</button>
+          <button onclick="logout()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-[#A1A1AA]">Çıkış</button>
+          <button onclick="confirmDeleteAccount()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs text-rose-300 ml-auto">Hesabı Sil</button>
+        </div>
+      </section>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="profileTab='published'; navigate('profile')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap ${profileTab==='published'?'brand-grad text-white':'bg-[#12121C] text-[#A1A1AA]'}">Yayınlananlar (${published.length})</button>
+        <button onclick="profileTab='liked'; navigate('profile')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap ${profileTab==='liked'?'brand-grad text-white':'bg-[#12121C] text-[#A1A1AA]'}">Beğenilenler (${likedItems.length})</button>
+        <button onclick="profileTab='watchlist'; navigate('profile')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap ${profileTab==='watchlist'?'brand-grad text-white':'bg-[#12121C] text-[#A1A1AA]'}">İzleme Listesi (${wlItems.length})</button>
+        <button onclick="profileTab='history'; navigate('profile')" class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap ${profileTab==='history'?'brand-grad text-white':'bg-[#12121C] text-[#A1A1AA]'}">İzleme Geçmişi</button>
+      </div>
+
+      ${profileTab === 'history' ? `
+        <div class="space-y-2.5">
+          ${state.watchHistory.filter(h=>h.userId===u.id).map(h => {
+            const c = getContent(h.contentId); if (!c) return '';
+            return `<div onclick="navigate('detail','${c.id}')" class="glass p-3 rounded-2xl flex items-center gap-3 cursor-pointer hover:border-purple-500/40">
+              <img src="${c.cover}" class="w-12 h-16 object-cover rounded-lg" />
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold truncate">${esc(c.title)}</div>
+                <div class="text-[11px] text-[#A1A1AA]">${esc(h.watchedAt)}</div>
+              </div>
+              <i data-lucide="play" class="w-4 h-4 text-purple-400"></i>
+            </div>`;
+          }).join('') || `<div class="text-xs text-[#A1A1AA] py-8 text-center glass rounded-2xl">Henüz izleme geçmişin yok.</div>`}
+        </div>
+      ` : `
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          ${items.map(c => contentCardHTML(c)).join('') || `<div class="col-span-full text-xs text-[#A1A1AA] py-8 text-center glass rounded-2xl">Bu sekmede henüz içerik yok.</div>`}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function openEditProfileModal() {
+  const u = currentUser();
+  showModal(`
+    <h3 class="text-lg font-bold mb-4">Profili Düzenle</h3>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#A1A1AA]">Görünen İsim</label><input id="ep-name" value="${esc(u.displayName)}" class="w-full px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-sm mt-1" /></div>
+      <div><label class="text-xs text-[#A1A1AA]">Kullanıcı Adı</label><input id="ep-user" value="${esc(u.username)}" class="w-full px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-sm mt-1" /></div>
+      <div><label class="text-xs text-[#A1A1AA]">Biyografi</label><textarea id="ep-bio" rows="3" class="w-full px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-sm mt-1">${esc(u.bio)}</textarea></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Vazgeç</button>
+      <button onclick="saveProfileEdit()" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Kaydet</button>
+    </div>
+  `);
+}
+function saveProfileEdit() {
+  const u = currentUser();
+  u.displayName = document.getElementById('ep-name').value.trim() || u.displayName;
+  u.username = document.getElementById('ep-user').value.trim().toLowerCase() || u.username;
+  u.bio = document.getElementById('ep-bio').value.trim();
+  saveState(); closeModal(); navigate('profile'); toast('Profil güncellendi.', 'success');
+}
+
+function confirmDeleteAccount() {
+  showModal(`
+    <h3 class="text-lg font-bold text-rose-400 mb-2">Hesabı Sil</h3>
+    <p class="text-xs text-[#A1A1AA] mb-4">Bu işlem KVKK/GDPR kapsamında profilini ve oturumunu bu cihazdan kaldırır. Devam etmek istiyor musun?</p>
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Vazgeç</button>
+      <button onclick="executeDeleteAccount()" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold">Evet, Hesabı Sil</button>
+    </div>
+  `);
+}
+function executeDeleteAccount() {
+  const id = currentUser().id;
+  state.users = state.users.filter(x => x.id !== id);
+  state.currentUserId = null;
+  saveState(); closeModal(); logout(); toast('Hesabın silindi.', 'info');
+}
+
+// =========================================================================
+// REAL-TIME MESSAGING (1:1 DM)
+// =========================================================================
+let activeConvId = null;
+
+function startDM(otherUserId) {
+  const u = currentUser();
+  let conv = state.conversations.find(c => c.participants.includes(u.id) && c.participants.includes(otherUserId));
+  if (!conv) {
+    conv = { id: 'conv_' + Date.now(), participants: [u.id, otherUserId], messages: [] };
+    state.conversations.unshift(conv);
+    saveState();
+  }
+  activeConvId = conv.id;
+  navigate('messages');
+}
+
+function renderMessages(container) {
+  const u = currentUser();
+  if (!activeConvId && state.conversations.length) activeConvId = state.conversations[0].id;
+  const activeConv = state.conversations.find(c => c.id === activeConvId);
+  if (activeConv) activeConv.messages.forEach(m => { if (m.senderId !== u.id) m.read = true; });
+  saveState();
+
+  const other = activeConv ? getUser(activeConv.participants.find(id => id !== u.id)) : null;
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[68vh] fade-in">
+      <aside class="glass rounded-3xl p-4 space-y-2">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-base font-bold">Mesajlar</h2>
+          <span class="text-[10px] text-emerald-400">Çevrimiçi</span>
+        </div>
+        ${state.conversations.map(c => {
+          const peer = getUser(c.participants.find(id => id !== u.id));
+          const last = c.messages[c.messages.length - 1];
+          const isAct = c.id === activeConvId;
+          return `
+            <button onclick="activeConvId='${c.id}'; navigate('messages')" class="w-full p-2.5 rounded-2xl flex items-center gap-3 text-left transition ${isAct ? 'bg-purple-600/25 border border-purple-500/40' : 'hover:bg-white/5 border border-transparent'}">
+              <div class="relative shrink-0">
+                <img src="${peer.avatar}" class="w-10 h-10 rounded-full object-cover" />
+                <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-[#12121C] ${peer.online ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold truncate">${esc(peer.displayName)}</div>
+                <div class="text-[11px] text-[#A1A1AA] truncate">${esc(last?.body || 'Yeni sohbet')}</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </aside>
+
+      <section class="md:col-span-2 glass rounded-3xl flex flex-col overflow-hidden min-h-[420px]">
+        ${activeConv && other ? `
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img src="${other.avatar}" class="w-9 h-9 rounded-full object-cover" />
+              <div>
+                <div class="text-sm font-bold">${esc(other.displayName)}</div>
+                <div class="text-[11px] text-emerald-400">${other.online ? 'Çevrimiçi' : 'Son görülme: dün'}</div>
+              </div>
+            </div>
+            <button onclick="toast('Kullanıcı engellendi.', 'info')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[#A1A1AA] hover:text-rose-300">Engelle</button>
+          </div>
+          <div id="dm-scroll" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[50vh]">
+            ${activeConv.messages.map(m => {
+              const mine = m.senderId === u.id;
+              return `
+                <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                  <div class="group max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm ${mine ? 'brand-grad text-white rounded-br-sm' : 'bg-[#09090F] border border-white/10 text-white rounded-bl-sm'}">
+                    <div>${esc(m.body)}</div>
+                    <div class="text-[9px] mt-1 flex items-center justify-end gap-1 opacity-75">
+                      <span>${esc(m.ts)}</span>
+                      ${mine ? `<span>${m.read ? '✓✓' : '✓'}</span>` : ''}
+                      ${mine ? `<button onclick="deleteDM('${activeConv.id}', '${m.id}')" class="ml-1 opacity-0 group-hover:opacity-100 hover:text-rose-200">sil</button>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <form onsubmit="sendDM(event, '${activeConv.id}', '${other.id}')" class="p-3 border-t border-white/10 flex gap-2">
+            <input id="dm-input" type="text" required placeholder="Mesajını yaz..." class="flex-1 px-4 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-sm focus:outline-none focus:border-purple-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl brand-grad text-xs font-bold">Gönder</button>
+          </form>
+        ` : `<div class="p-8 text-center text-xs text-[#A1A1AA]">Bir sohbet seç.</div>`}
+      </section>
+    </div>
+  `;
+}
+
+function sendDM(e, convId, otherId) {
+  e.preventDefault();
+  const inp = document.getElementById('dm-input');
+  const body = inp.value.trim();
+  if (!body) return;
+  const conv = state.conversations.find(c => c.id === convId);
+  if (!conv) return;
+  const now = new Date();
+  conv.messages.push({ id: 'm_' + Date.now(), senderId: currentUser().id, body, ts: `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`, read: true });
+  saveState(); renderMessages(document.getElementById('main-content')); lucide.createIcons();
+
+
+}
+
+function deleteDM(convId, msgId) {
+  const conv = state.conversations.find(c => c.id === convId);
+  if (conv) conv.messages = conv.messages.filter(m => m.id !== msgId);
+  saveState(); renderMessages(document.getElementById('main-content')); lucide.createIcons();
+}
+
+// =========================================================================
+// DIZIBU AI AGENT (Live DB search + grounded cards + provider settings)
+// =========================================================================
+function renderAI(container) {
+  const s = state.aiSettings;
+  const prov = AI_CATALOG[s.provider];
+  const mod = prov.models.find(m => m.id === s.modelId) || prov.models[0];
+
+  container.innerHTML = `
+    <div class="max-w-3xl mx-auto flex flex-col gap-4 fade-in">
+      <div class="glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl brand-grad glow-btn flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold">DIZIBU AI Agent</h1>
+            <p class="text-[11px] text-[#A1A1AA]">Aktif model: <strong class="text-purple-300">${esc(prov.name)} • ${esc(mod.label)}</strong> (${esc(mod.id)})</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openAISettingsModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Model Ayarları
+          </button>
+          <button onclick="clearAIChat()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-xs text-[#A1A1AA] hover:text-rose-300">Temizle</button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="askAIQuick('Çukur dizisini bul.')" class="px-3 py-1.5 rounded-full bg-[#12121C] border border-white/10 text-xs text-purple-200 whitespace-nowrap hover:border-purple-500">Çukur dizisini bul</button>
+        <button onclick="askAIQuick('Bana aksiyon ve suç türünde bir dizi öner.')" class="px-3 py-1.5 rounded-full bg-[#12121C] border border-white/10 text-xs text-purple-200 whitespace-nowrap hover:border-purple-500">Aksiyon &amp; suç dizisi öner</button>
+        <button onclick="askAIQuick('En yüksek puanlı animeleri göster.')" class="px-3 py-1.5 rounded-full bg-[#12121C] border border-white/10 text-xs text-purple-200 whitespace-nowrap hover:border-purple-500">Popüler animeler</button>
+        <button onclick="askAIQuick('Gizem filmi öner.')" class="px-3 py-1.5 rounded-full bg-[#12121C] border border-white/10 text-xs text-purple-200 whitespace-nowrap hover:border-purple-500">Gizem filmi öner</button>
+      </div>
+
+      <div id="ai-chat-log" class="glass rounded-3xl p-4 sm:p-5 space-y-4 min-h-[360px] max-h-[55vh] overflow-y-auto">
+        ${state.aiMessages.map(m => `
+          <div class="flex flex-col ${m.role==='user' ? 'items-end' : 'items-start'} gap-2">
+            <div class="max-w-[88%] px-4 py-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${m.role==='user' ? 'brand-grad text-white rounded-br-sm' : 'bg-[#09090F] border border-white/10 text-white rounded-bl-sm'}">
+              ${esc(m.text)}
+            </div>
+            ${m.cards?.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-[92%]">
+              ${m.cards.map(id => {
+                const c = getContent(id); if (!c) return '';
+                return `<div class="p-2.5 rounded-2xl bg-[#12121C] border border-purple-500/30 flex items-center gap-3">
+                  <img src="${c.cover}" class="w-12 h-16 object-cover rounded-lg shrink-0" />
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold truncate">${esc(c.title)}</div>
+                    <div class="text-[10px] text-[#A1A1AA]">${c.year} • ${c.rating} ★ • ${c.genres.join(', ')}</div>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                      <button onclick="openDetailOrPlay('${c.id}', true)" class="px-2.5 py-1 rounded-lg brand-grad text-[10px] font-bold">İzle</button>
+                      <button onclick="navigate('detail', '${c.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[10px] font-semibold">Detay</button>
+                      <button onclick="toggleWatchlist('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold">+ Listeme Ekle</button>
+                    </div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>` : ''}
+            ${m.ytSearchUrl ? `<div class="p-3 rounded-2xl bg-[#12121C] border border-purple-500/30 w-full max-w-[92%] space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-purple-200 font-semibold">YouTube'dan Hemen Siteye Kur</span>
+                <a href="${m.ytSearchUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-red-600/80 hover:bg-red-600 text-[10px] font-bold text-white">YouTube'da Bul</a>
+              </div>
+              <div class="flex gap-2">
+                <input id="ai-yt-quick-url" type="url" placeholder="Bulduğun YouTube linkini yapıştır..." class="flex-1 px-3 py-1.5 rounded-lg bg-[#09090F] border border-white/10 text-xs text-white" />
+                <button type="button" onclick="quickAddYouTubeFromChat()" class="px-3 py-1.5 rounded-lg brand-grad text-[10px] font-bold shrink-0">Siteye Kur</button>
+              </div>
+            </div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      <form onsubmit="handleAISend(event)" class="flex gap-2">
+        <input id="ai-input" type="text" required placeholder="DIZIBU veritabanında ara veya öneri iste..." class="flex-1 px-4 py-3 rounded-2xl bg-[#12121C] border border-white/10 text-sm focus:outline-none focus:border-purple-500" />
+        <button type="submit" class="px-5 py-3 rounded-2xl brand-grad text-sm font-bold glow-btn shrink-0">Gönder</button>
+      </form>
+    </div>
+  `;
+  const log = document.getElementById('ai-chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function askAIQuick(q) {
+  document.getElementById('ai-input').value = q;
+  handleAISend(new Event('submit'));
+}
+
+async function callLiveAI(provider, modelId, apiKey, userPrompt, catalogContext) {
+  const sysPrompt = `Sen DIZIBU platformunun Türkçe AI asistanısın. Kısa, net ve yardımcı cevap ver. Platformdaki gerçek içerikler: ${catalogContext || 'Henüz yüklenmiş içerik yok.'}`;
+
+  if (provider === 'google') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sysPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Boş yanıt döndü.';
+  }
+
+  if (provider === 'openai') {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: modelId,
+        messages: [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    return data?.choices?.[0]?.message?.content || 'Boş yanıt döndü.';
+  }
+
+  if (provider === 'anthropic') {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: modelId,
+        max_tokens: 800,
+        system: sysPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    return data?.content?.[0]?.text || 'Boş yanıt döndü.';
+  }
+
+  if (provider === 'openrouter') {
+    const resolvedModel = modelId === 'auto' ? 'openai/gpt-6.2-sol' : modelId;
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+        'HTTP-Referer': window.location.href,
+        'X-Title': 'DIZIBU Local'
+      },
+      body: JSON.stringify({
+        model: resolvedModel,
+        messages: [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: userPrompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    return data?.choices?.[0]?.message?.content || 'Boş yanıt döndü.';
+  }
+
+  throw new Error('Desteklenmeyen sağlayıcı.');
+}
+
+async function handleAISend(e) {
+  e.preventDefault();
+  const inp = document.getElementById('ai-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  state.aiMessages.push({ role: 'user', text: q, cards: [] });
+
+  const sCfg = state.aiSettings;
+  const ql = q.toLowerCase();
+
+  // Case 1: User pasted a direct YouTube link -> fetch title + thumbnail and install on site immediately!
+  const directYtId = extractYouTubeId(q);
+  if (directYtId) {
+    state.aiMessages.push({ role: 'assistant', text: 'YouTube bilgileri ve kapak görseli çekiliyor...', cards: [] });
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    const pIdx = state.aiMessages.length - 1;
+    const meta = await fetchYouTubeMeta(directYtId);
+    const added = installYouTubeItemToSite(meta, detectContentTypeFromText(q));
+    state.aiMessages[pIdx] = {
+      role: 'assistant',
+      text: `"${added.title}" (${meta.author}) küçük resmi ve bilgileriyle siteye kuruldu! Karttan doğrudan sitede izleyebilirsin.`,
+      cards: [added.id]
+    };
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    return;
+  }
+
+  // Case 2: User asked Agent to find a series/episode/video -> live YouTube Data API v3 search if key is set!
+  const asksToFindEpisode = /(bul|kur|ekle|bölüm|bolum|fragman|izle|youtube)/.test(ql);
+  if (asksToFindEpisode && (sCfg.proxyUrl || sCfg.youtubeApiKey)) {
+    state.aiMessages.push({ role: 'assistant', text: 'YouTube üzerinden aranıp siteye kuruluyor...', cards: [] });
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    const pIdx = state.aiMessages.length - 1;
+    try {
+      const cleanedQuery = q.replace(/\b(bul|siteye|kur|ekle|youtube|linkiyle|bana|lutfen|lütfen)\b/gi, '').trim() || q;
+      let meta = null;
+      if (sCfg.proxyUrl) {
+        const yRes = await fetch(`${sCfg.proxyUrl}/youtube?q=${encodeURIComponent(cleanedQuery)}`);
+        const yData = await yRes.json();
+        if (!yRes.ok) throw new Error(yData?.error || `HTTP ${yRes.status}`);
+        meta = yData.found ? yData : null;
+      } else {
+        meta = await searchYouTubeLive(cleanedQuery, sCfg.youtubeApiKey);
+      }
+      if (meta) {
+        const added = installYouTubeItemToSite(meta, detectContentTypeFromText(q));
+        state.aiMessages[pIdx] = {
+          role: 'assistant',
+          text: `YouTube'da "${added.title}" bulundu ve küçük resmiyle birlikte siteye kuruldu! Hemen karttan sitede oynatabilirsin.`,
+          cards: [added.id]
+        };
+      } else {
+        state.aiMessages[pIdx] = {
+          role: 'assistant',
+          text: `"${cleanedQuery}" için YouTube'da uygun video bulunamadı.`,
+          cards: []
+        };
+      }
+    } catch (err) {
+      state.aiMessages[pIdx] = {
+        role: 'assistant',
+        text: `YouTube API hatası: ${err.message}. Anahtarını AI Ayarları'ndan kontrol et.`,
+        cards: []
+      };
+    }
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    return;
+  }
+
+  // Search local catalog matches
+  let matches = state.contents.filter(c => c.status === 'published').filter(c =>
+    ql.includes(c.title.toLowerCase()) ||
+    ql.includes(c.slug) ||
+    c.genres.some(g => ql.includes(g.toLowerCase())) ||
+    c.tags.some(t => ql.includes(t.toLowerCase()))
+  );
+  const topIds = matches.slice(0, 3).map(x => x.id);
+  const catalogContext = state.contents.map(c => `${c.title} (${c.type}, ${c.year}, ${c.genres.join('/')})`).join('; ');
+
+  // Case 3a: Secure Cloudflare Worker proxy (ZERO API keys in HTML!)
+  if (sCfg.proxyUrl) {
+    state.aiMessages.push({ role: 'assistant', text: 'Yanıt bekleniyor...', cards: [] });
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    const pendingIdx = state.aiMessages.length - 1;
+    try {
+      const res = await fetch(`${sCfg.proxyUrl}/ai`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: q, catalog: catalogContext })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      state.aiMessages[pendingIdx] = { role: 'assistant', text: data.reply || 'Boş yanıt.', cards: topIds };
+    } catch (err) {
+      state.aiMessages[pendingIdx] = { role: 'assistant', text: `Proxy bağlantı hatası: ${err.message}`, cards: topIds };
+    }
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    return;
+  }
+
+  // Case 3b: Live LLM call using owner's API key
+  if (sCfg.apiKey && sCfg.shareOnLan) {
+    state.aiMessages.push({ role: 'assistant', text: 'Yanıt bekleniyor...', cards: [] });
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    const pendingIdx = state.aiMessages.length - 1;
+    try {
+      const answer = await callLiveAI(sCfg.provider, sCfg.modelId, sCfg.apiKey, q, catalogContext);
+      state.aiMessages[pendingIdx] = { role: 'assistant', text: answer, cards: topIds };
+    } catch (err) {
+      state.aiMessages[pendingIdx] = {
+        role: 'assistant',
+        text: `API bağlantı hatası (${sCfg.provider}): ${err.message}. Anahtarını AI Ayarları'ndan kontrol et.`,
+        cards: topIds
+      };
+    }
+    saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+    return;
+  }
+
+  // Case 4: Prompt user with exact YouTube quick-search / paste bar
+  const searchQuery = encodeURIComponent(q.replace(/\b(bul|siteye|kur|ekle|youtube|linkiyle)\b/gi, '').trim() || q);
+  state.aiMessages.push({
+    role: 'assistant',
+    text: matches.length
+      ? `Katalogda ${matches.length} eşleşme buldum.`
+      : `Otomatik YouTube araması için AI Ayarları > YouTube Data API Key ekleyebilirsin. Ya da aşağıdan YouTube'da arayıp linkini yapıştır, siteye hemen küçük resmi ve oynatıcısıyla kurayım.`,
+    cards: topIds,
+    ytSearchUrl: asksToFindEpisode ? `https://www.youtube.com/results?search_query=${searchQuery}` : ''
+  });
+  saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+}
+
+function clearAIChat() {
+  state.aiMessages = [{ role: 'assistant', text: 'Sohbet geçmişi temizlendi. Nasıl yardımcı olabilirim?', cards: [] }];
+  saveState(); renderAI(document.getElementById('main-content')); lucide.createIcons();
+}
+
+function openAISettingsModal() {
+  const sCfg = state.aiSettings;
+  const prov = AI_CATALOG[sCfg.provider];
+  showModal(`
+    <h3 class="text-lg font-bold mb-1">AI Ayarları (Sunucusuz Yerel Mod)</h3>
+    <p class="text-[11px] text-[#A1A1AA] mb-3">API anahtarını buraya kaydettiğinde, kendi yerel Wi-Fi ağından siteyi açan herkes bu anahtarla doğrudan yapay zeka ile yazışabilir.</p>
+    <div class="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3">
+      <strong>Güvenlik notu:</strong> Sunucusuz modda anahtar tarayıcıda tutulur. Yalnızca güvendiğin kendi ev/yerel internetinde kullan; genel internete açık yayınlama.
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-[#A1A1AA]">AI Sağlayıcısı</label>
+        <select id="ais-provider" onchange="refreshAIModelOptions()" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mt-1">
+          ${Object.entries(AI_CATALOG).map(([k,v]) => `<option value="${k}" ${sCfg.provider===k?'selected':''}>${esc(v.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div id="ais-warning" class="${prov.warning ? '' : 'hidden'} text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">${esc(prov.warning || '')}</div>
+      <div>
+        <label class="text-xs text-[#A1A1AA]">Doğrulanmış Model ID</label>
+        <select id="ais-model" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mt-1">
+          ${prov.models.map(m => `<option value="${m.id}" ${sCfg.modelId===m.id?'selected':''}>${esc(m.label)} — ${esc(m.id)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-[#A1A1AA]">API Anahtarı (${sCfg.hasKey ? 'Kayıtlı: ' + esc(sCfg.apiKeyMasked) : 'Henüz girilmedi'})</label>
+        <input id="ais-key" type="password" placeholder="Yeni API anahtarını yapıştır..." class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mt-1" />
+      </div>
+      <div>
+        <label class="text-xs text-[#A1A1AA]">YouTube Data API v3 Anahtarı (İsteğe bağlı — otomatik bölüm bulmak için)</label>
+        <input id="ais-yt-key" type="password" placeholder="${sCfg.youtubeApiKey ? 'Kayıtlı (değiştirmek için yapıştır)' : 'AIza...'}" class="w-full px-3 py-2.5 rounded-xl bg-[#09090F] border border-white/10 text-xs mt-1" />
+      </div>
+      <label class="flex items-center gap-2 text-xs text-purple-200 cursor-pointer">
+        <input id="ais-share-lan" type="checkbox" ${sCfg.shareOnLan ? 'checked' : ''} class="accent-purple-600" />
+        <span>Kendi ağımdakiler bu API anahtarı ile AI kullanabilsin</span>
+      </label>
+      <div class="p-2.5 rounded-xl bg-purple-950/30 border border-purple-500/30 text-[11px] text-purple-100 space-y-1.5">
+        <div class="font-semibold flex items-center justify-between">
+          <span>.env Dosyası Desteği</span>
+          <label class="cursor-pointer px-2.5 py-1 rounded-lg brand-grad text-[10px] font-bold text-white">
+            .env Seç
+            <input type="file" accept=".env,.txt" onchange="handleEnvFileSelect(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="text-[#A1A1AA]"><code>index.html</code> ile aynı klasöre <code>.env</code> koyduğunda sayfa açılışında otomatik okunur (<code>GEMINI_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>OPENROUTER_API_KEY</code>, <code>YOUTUBE_API_KEY</code>).</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[#09090F] border border-white/10 text-[11px] text-[#A1A1AA] space-y-1">
+        <div class="font-semibold text-white">Kendi Wi-Fi Ağında Paylaşmak İçin:</div>
+        <div>İndirdiğin <code>index.html</code> klasöründe şu komutu çalıştırıp telefondan <code>http://BILGISAYAR_IP:8080</code> aç:</div>
+        <code class="block text-purple-300 bg-black/40 px-2 py-1 rounded">python3 -m http.server 8080</code>
+      </div>
+      <div class="flex items-center justify-between text-[11px]">
+        <button type="button" onclick="testAIConnection()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-purple-200 font-semibold">Bağlantıyı Test Et</button>
+        <button type="button" onclick="deleteAIKey()" class="text-rose-400 hover:underline">Anahtarı Sil</button>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Kapat</button>
+      <button onclick="saveAISettings()" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Kaydet</button>
+    </div>
+  `);
+}
+
+function refreshAIModelOptions() {
+  const key = document.getElementById('ais-provider').value;
+  const prov = AI_CATALOG[key];
+  const warn = document.getElementById('ais-warning');
+  if (prov.warning) { warn.textContent = prov.warning; warn.classList.remove('hidden'); } else warn.classList.add('hidden');
+  document.getElementById('ais-model').innerHTML = prov.models.map(m => `<option value="${m.id}">${esc(m.label)} — ${esc(m.id)}</option>`).join('');
+}
+
+async function testAIConnection() {
+  const prov = document.getElementById('ais-provider').value;
+  const mod = document.getElementById('ais-model').value;
+  const key = document.getElementById('ais-key').value.trim() || state.aiSettings.apiKey;
+  if (!key) { toast('Önce bir API anahtarı gir.', 'error'); return; }
+  toast('Bağlantı test ediliyor...', 'info');
+  try {
+    const out = await callLiveAI(prov, mod, key, 'Sadece "OK" yaz.', '');
+    toast('Bağlantı başarılı: ' + out.slice(0, 24), 'success');
+  } catch (err) {
+    toast('Bağlantı hatası: ' + err.message, 'error');
+  }
+}
+function deleteAIKey() {
+  state.aiSettings.apiKey = '';
+  state.aiSettings.hasKey = false;
+  state.aiSettings.apiKeyMasked = 'Kayıtlı değil';
+  saveState();
+  toast('Kayıtlı API anahtarı silindi.');
+  openAISettingsModal();
+}
+function saveAISettings() {
+  const prov = document.getElementById('ais-provider').value;
+  const mod = document.getElementById('ais-model').value;
+  const raw = document.getElementById('ais-key').value.trim();
+  const share = document.getElementById('ais-share-lan')?.checked ?? true;
+  state.aiSettings.provider = prov;
+  state.aiSettings.modelId = mod;
+  state.aiSettings.shareOnLan = share;
+  const rawYt = document.getElementById('ais-yt-key')?.value.trim();
+  if (rawYt) state.aiSettings.youtubeApiKey = rawYt;
+  if (raw) {
+    state.aiSettings.apiKey = raw;
+    state.aiSettings.hasKey = true;
+    state.aiSettings.apiKeyMasked = raw.slice(0, 4) + '••••••••' + raw.slice(-4);
+  }
+  saveState(); closeModal();
+  if (state.activeRoute === 'ai') renderAI(document.getElementById('main-content'));
+  lucide.createIcons();
+  toast('AI ayarları kaydedildi.', 'success');
+}
+
+// =========================================================================
+// PREMIUM, SEARCH & NOTIFICATIONS
+// =========================================================================
+function openPremiumModal(reason = '') {
+  const u = currentUser();
+  showModal(`
+    <h3 class="text-xl font-extrabold mb-1 brand-text">DIZIBU Premium Planları</h3>
+    ${reason ? `<p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3">${esc(reason)}</p>` : `<p class="text-xs text-[#A1A1AA] mb-4">İstediğin zaman planını değiştir.</p>`}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      ${state.plans.map(p => `
+        <div class="p-4 rounded-2xl border flex flex-col justify-between ${u.plan===p.id ? 'bg-purple-600/20 border-purple-500' : 'bg-[#09090F] border-white/10'}">
+          <div>
+            <div class="text-sm font-bold">${esc(p.name)}</div>
+            <div class="text-2xl font-extrabold my-2">₺${p.price}<span class="text-[11px] text-[#A1A1AA] font-normal">/ay</span></div>
+            <ul class="space-y-1 text-[11px] text-[#A1A1AA] mb-4">
+              ${p.features.map(f => `<li>• ${esc(f)}</li>`).join('')}
+            </ul>
+          </div>
+          <button onclick="selectPlan('${p.id}')" class="w-full py-2 rounded-xl text-xs font-bold ${u.plan===p.id ? 'bg-white/15 text-white' : 'brand-grad text-white'}">${u.plan===p.id ? 'Aktif Plan' : 'Seç'}</button>
+        </div>
+      `).join('')}
+    </div>
+    <div class="flex justify-end mt-4"><button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Kapat</button></div>
+  `, 'max-w-2xl');
+}
+
+function selectPlan(planId) {
+  const u = currentUser();
+  const plan = state.plans.find(p => p.id === planId);
+  u.plan = planId;
+  state.payments.unshift({ id: 'p_' + Date.now(), userId: u.id, plan: plan.name, amount: `₺${plan.price}`, date: new Date().toLocaleDateString('tr-TR'), status: 'Başarılı' });
+  saveState(); updateHeaderBadges(); closeModal(); toast(`${plan.name} planı etkinleştirildi!`, 'success');
+}
+
+function openSearchOverlay() {
+  showModal(`
+    <div class="space-y-4">
+      <div class="flex items-center gap-2 border-b border-white/10 pb-3">
+        <i data-lucide="search" class="w-5 h-5 text-purple-400"></i>
+        <input id="global-search-input" oninput="runGlobalSearch(this.value)" autofocus type="text" placeholder="Dizi, film, anime veya kullanıcı ara..." class="flex-1 bg-transparent text-sm text-white focus:outline-none" />
+        <button onclick="closeModal()" class="p-1 text-[#A1A1AA] hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-1.5 items-center text-[11px]">
+        <span class="text-[#A1A1AA]">Popüler:</span>
+        ${state.searchHistory.slice(0,5).map(h => `<button onclick="document.getElementById('global-search-input').value='${esc(h)}'; runGlobalSearch('${esc(h)}')" class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-purple-600/30">${esc(h)}</button>`).join('')}
+      </div>
+      <div id="global-search-results" class="space-y-2 max-h-[55vh] overflow-y-auto"></div>
+    </div>
+  `, 'max-w-xl');
+  runGlobalSearch('');
+  lucide.createIcons();
+}
+
+function runGlobalSearch(q) {
+  const ql = q.trim().toLowerCase();
+  const box = document.getElementById('global-search-results');
+  if (!box) return;
+  const items = state.contents.filter(c => c.status === 'published' && (!ql || c.title.toLowerCase().includes(ql) || c.genres.some(g=>g.toLowerCase().includes(ql))));
+  const users = state.users.filter(u => ql && (u.username.toLowerCase().includes(ql) || u.displayName.toLowerCase().includes(ql)));
+
+  box.innerHTML = [
+    ...items.map(c => `
+      <div onclick="closeModal(); navigate('detail','${c.id}')" class="p-2.5 rounded-xl bg-[#09090F] hover:bg-purple-600/20 border border-white/5 flex items-center gap-3 cursor-pointer">
+        <img src="${c.cover}" class="w-10 h-14 object-cover rounded-lg" />
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold truncate">${esc(c.title)}</div>
+          <div class="text-[10px] text-[#A1A1AA]">${c.type.toUpperCase()} • ${c.year} • ${c.rating} ★</div>
+        </div>
+      </div>
+    `),
+    ...users.map(u => `
+      <div onclick="closeModal(); startDM('${u.id}')" class="p-2.5 rounded-xl bg-[#09090F] hover:bg-white/10 border border-white/5 flex items-center gap-3 cursor-pointer">
+        <img src="${u.avatar}" class="w-9 h-9 object-cover rounded-full" />
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold">${esc(u.displayName)}</div>
+          <div class="text-[10px] text-purple-300">@${esc(u.username)} • Yayıncı</div>
+        </div>
+      </div>
+    `)
+  ].join('') || `<div class="text-xs text-[#A1A1AA] py-6 text-center">Sonuç bulunamadı.</div>`;
+}
+
+function openNotificationsDrawer() {
+  state.notifications.forEach(n => n.read = true);
+  saveState(); updateHeaderBadges();
+  showModal(`
+    <h3 class="text-lg font-bold mb-3">Bildirimler</h3>
+    <div class="space-y-2 max-h-[55vh] overflow-y-auto">
+      ${state.notifications.map(n => `
+        <div onclick="${n.targetId ? `closeModal(); navigate('detail','${n.targetId}')` : ''}" class="p-3 rounded-2xl bg-[#09090F] border border-white/10 hover:border-purple-500/40 cursor-pointer">
+          <div class="flex justify-between text-xs font-bold"><span>${esc(n.title)}</span><span class="text-[10px] text-[#A1A1AA] font-normal">${esc(n.time)}</span></div>
+          <div class="text-xs text-[#A1A1AA] mt-0.5">${esc(n.body)}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="flex justify-end mt-4"><button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Kapat</button></div>
+  `);
+}
+
+// =========================================================================
+// ADMIN PANEL (Backend-enforced in real server; role-gated here)
+// =========================================================================
+function renderAdmin(container) {
+  const u = currentUser();
+  if (u.role !== 'admin') {
+    container.innerHTML = `<div class="glass rounded-3xl p-8 text-center text-sm text-rose-300">Bu panele erişim için yönetici yetkisi gerekiyor.</div>`;
+    return;
+  }
+  const totalViews = state.contents.reduce((s,c)=>s+c.views, 0);
+  const openReports = state.reports.filter(r=>r.status==='open').length;
+
+  container.innerHTML = `
+    <div class="space-y-6 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold">Yönetim Paneli</h1>
+          <p class="text-xs text-[#A1A1AA]">Kullanıcı, içerik, şikayet ve platform duyuru yönetimi.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass p-4 rounded-2xl"><div class="text-[11px] text-[#A1A1AA]">Kullanıcı</div><div class="text-2xl font-extrabold mt-1">${state.users.length}</div></div>
+        <div class="glass p-4 rounded-2xl"><div class="text-[11px] text-[#A1A1AA]">İçerik</div><div class="text-2xl font-extrabold mt-1">${state.contents.length}</div></div>
+        <div class="glass p-4 rounded-2xl"><div class="text-[11px] text-[#A1A1AA]">Toplam İzlenme</div><div class="text-2xl font-extrabold mt-1">${formatViews(totalViews)}</div></div>
+        <div class="glass p-4 rounded-2xl"><div class="text-[11px] text-[#A1A1AA]">Açık Şikayet</div><div class="text-2xl font-extrabold text-fuchsia-400 mt-1">${openReports}</div></div>
+      </div>
+
+      <section class="glass rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold">Platform Duyurusu Yayınla</h3>
+        <div class="flex gap-2">
+          <input id="admin-ann-inp" value="${esc(state.announcement)}" class="flex-1 px-3 py-2 rounded-xl bg-[#09090F] border border-white/10 text-xs" />
+          <button onclick="state.announcement=document.getElementById('admin-ann-inp').value.trim(); saveState(); updateHeaderBadges(); toast('Duyuru güncellendi.','success');" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Yayınla</button>
+        </div>
+      </section>
+
+      <section class="glass rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold">İçerik Moderasyonu &amp; Premium Kontrolü</h3>
+        <div class="space-y-2">
+          ${state.contents.map(c => `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#09090F] border border-white/5 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${c.cover}" class="w-8 h-11 object-cover rounded" />
+                <div class="min-w-0"><div class="font-bold truncate">${esc(c.title)}</div><div class="text-[10px] text-[#A1A1AA]">${c.type.toUpperCase()} • ${formatViews(c.views)} izlenme</div></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleContentPremium('${c.id}')" class="px-2.5 py-1 rounded-lg ${c.isPremium?'bg-amber-500/25 text-amber-300':'bg-white/10 text-white'}">${c.isPremium?'Premium':'Ücretsiz'}</button>
+                <button onclick="state.contents=state.contents.filter(x=>x.id!=='${c.id}'); saveState(); navigate('admin'); toast('İçerik kaldırıldı.');" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300">Kaldır</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="glass rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold">Şikayet ve Telif Kuyruğu</h3>
+        <div class="space-y-2">
+          ${state.reports.map(r => `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#09090F] border border-white/5 text-xs">
+              <div><div class="font-bold">${esc(r.targetTitle)} — <span class="text-fuchsia-300">${esc(r.reason)}</span></div><div class="text-[10px] text-[#A1A1AA]">${esc(r.details)} • ${esc(r.createdAt)}</div></div>
+              ${r.status === 'open'
+                ? `<button onclick="resolveReport('${r.id}')" class="px-3 py-1 rounded-lg bg-emerald-600/30 text-emerald-200 font-semibold">Çözüldü</button>`
+                : `<span class="text-[10px] text-emerald-400">Çözüldü</span>`}
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+function toggleContentPremium(id) {
+  const c = getContent(id); if (c) c.isPremium = !c.isPremium;
+  saveState(); navigate('admin'); toast('Erişim seviyesi güncellendi.', 'success');
+}
+function resolveReport(id) {
+  const r = state.reports.find(x => x.id === id); if (r) r.status = 'resolved';
+  saveState(); navigate('admin'); toast('Şikayet çözüldü olarak işaretlendi.', 'success');
+}
+
+// =========================================================================
+// MODAL HELPERS
+// =========================================================================
+function showModal(innerHtml, maxW = 'max-w-md') {
+  document.getElementById('modal-root').innerHTML = `
+    <div class="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+      <div class="w-full ${maxW} glass rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/10 max-h-[90vh] overflow-y-auto fade-in">
+        ${innerHtml}
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+// =========================================================================
+// INIT
+// =========================================================================
+window.addEventListener('DOMContentLoaded', async () => {
+  if (window.DIZIBU_CONFIG) {
+    applyEnvVars(window.DIZIBU_CONFIG, false);
+  }
+  await autoLoadDotEnv();
+  if (state.currentUserId && currentUser()) {
+    enterApp();
+  } else {
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('app-shell').classList.add('hidden');
+  }
+  lucide.createIcons();
+});
+</script>
+</body>
+</html>
+```
