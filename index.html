@@ -794,45 +794,223 @@ function handleEnvFileSelect(ev) {
 // =========================================================================
 // v2 FEATURES: Shared KV Sync, YouTube Playlist, TMDB, Next Ep, Watch Party
 // =========================================================================
-async function syncCatalogFromCloud() {
+function mergeContentsById(localArr = [], remoteArr = []) {
+  const map = new Map();
+  for (const it of localArr) if (it && it.id) map.set(it.id, it);
+  for (const it of remoteArr) if (it && it.id) map.set(it.id, it);
+  return [...map.values()].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
+async function syncCatalogFromCloud(silent = true) {
   const base = state.aiSettings.proxyUrl;
   if (!base) return;
   try {
     const res = await fetch(`${base}/catalog`, { cache: 'no-store' });
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (!silent) toast(`Bulut katalog hatası (HTTP ${res.status}).`, 'error');
+      return;
+    }
     const payload = await res.json();
     if (payload?.ok && payload.data) {
-      if (Array.isArray(payload.data.contents) && payload.data.contents.length) {
-        state.contents = payload.data.contents;
+      const prevCount = state.contents.length;
+      if (Array.isArray(payload.data.contents)) {
+        state.contents = mergeContentsById(state.contents, payload.data.contents);
       }
-      if (Array.isArray(payload.data.comments)) state.comments = payload.data.comments;
-      if (typeof payload.data.announcement === 'string') state.announcement = payload.data.announcement;
+      if (Array.isArray(payload.data.comments) && payload.data.comments.length) {
+        state.comments = payload.data.comments;
+      }
+      if (typeof payload.data.announcement === 'string' && payload.data.announcement) {
+        state.announcement = payload.data.announcement;
+      }
       saveState();
-      if (state.currentUserId && ['series','movies','anime'].includes(state.activeRoute)) {
+      if ((state.contents.length !== prevCount || !silent) && state.currentUserId && ['series','movies','anime'].includes(state.activeRoute)) {
         navigate(state.activeRoute);
       }
+      if (!silent) toast(`Katalog eşitlendi (${state.contents.length} içerik).`, 'success');
     }
-  } catch (e) {}
+  } catch (e) {
+    if (!silent) toast('Bulut senkronizasyonu başarısız. Worker adresini kontrol et.', 'error');
+  }
 }
 
 let cloudPushTimer = null;
-function scheduleCloudPush() {
+function scheduleCloudPush(deletedIds = []) {
   const base = state.aiSettings.proxyUrl;
   if (!base) return;
   clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(async () => {
     try {
-      await fetch(`${base}/catalog`, {
+      const res = await fetch(`${base}/catalog`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: state.contents,
           comments: state.comments,
-          announcement: state.announcement
+          announcement: state.announcement,
+          deletedIds
         })
       });
-    } catch (e) {}
-  }, 1200);
+      if (!res.ok) {
+        toast(`Buluta kayıt başarısız (HTTP ${res.status}).`, 'error');
+        return;
+      }
+      const out = await res.json().catch(() => null);
+      if (out?.data?.contents && Array.isArray(out.data.contents)) {
+        state.contents = out.data.contents;
+        saveState();
+      }
+    } catch (e) {
+      toast('Buluta bağlanılamadı; içerik yalnızca bu cihazda kaydedildi.', 'error');
+    }
+  }, 500);
+}
+
+// =========================================================================
+// v4 FEATURES: DIZIBU API Key Sistemi (/keys)
+// =========================================================================
+let latestCreatedApiKey = '';
+async function openApiKeysModal() {
+  const base = state.aiSettings.proxyUrl;
+  if (!base) {
+    toast('Önce Worker PROXY_URL bağlantısı gerekli.', 'error');
+    return;
+  }
+  showModal(`
+    <div class="space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold">DIZIBU API Anahtarları</h3>
+          <p class="text-xs text-[#A1A1AA]">Harici uygulama, bot veya mobil istemciler için <code class="text-purple-300">dzk_...</code> anahtarı üret ve yönet.</p>
+        </div>
+        <button type="button" onclick="syncCatalogFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold shrink-0">Kataloğu Eşitle</button>
+      </div>
+
+      <form onsubmit="createDizibuApiKey(event)" class="p-3.5 rounded-2xl bg-[#09090F] border border-white/10 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="ak-name" type="text" required placeholder="Anahtar adı (ör: Mobil App)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#12121C] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold text-white">+ Anahtar Üret</button>
+        </div>
+        <div class="flex flex-wrap gap-2 text-[11px] text-[#A1A1AA]">
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="catalog:read" checked /> catalog:read</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="catalog:write" checked /> catalog:write</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="social:read" /> social:read</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="social:write" /> social:write</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="ai:chat" checked /> ai:chat</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ak-scope accent-purple-500" value="youtube:search" /> youtube:search</label>
+          <label class="flex items-center gap-1 cursor-pointer text-fuchsia-300 font-semibold"><input type="checkbox" class="ak-scope accent-purple-500" value="bot:stream" checked /> bot:stream (Discord)</label>
+        </div>
+      </form>
+
+      <div id="ak-new-box" class="hidden p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+        <div class="text-xs font-bold text-emerald-300">Yeni anahtarın hazır (yalnızca bir kez gösterilir):</div>
+        <div class="flex gap-2 items-center">
+          <code id="ak-new-value" class="flex-1 px-2.5 py-2 rounded-lg bg-black/50 text-[11px] text-emerald-200 break-all select-all"></code>
+          <button type="button" onclick="copyNewApiKey()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white shrink-0">Kopyala</button>
+        </div>
+        <div class="text-[10px] text-[#A1A1AA] break-all space-y-1">
+          <div>Katalog: <code>curl -H "X-API-Key: dzk_..." ${esc(base)}/catalog</code></div>
+          <div>Discord Bot (/film oynat): <code>GET ${esc(base)}/bot/find?q=film_adi</code></div>
+        </div>
+      </div>
+
+      <div id="ak-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+        <div class="text-xs text-[#A1A1AA] text-center py-4">Anahtarlar yükleniyor...</div>
+      </div>
+    </div>
+  `);
+  await loadDizibuApiKeys();
+}
+
+async function loadDizibuApiKeys() {
+  const base = state.aiSettings.proxyUrl;
+  const listEl = document.getElementById('ak-list');
+  if (!listEl || !base) return;
+  try {
+    const res = await fetch(`${base}/keys`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      listEl.innerHTML = `<div class="text-xs text-rose-300 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">Worker v4 henüz yayınlanmamış olabilir veya DIZIBU_KV bağlı değil (${esc(data.error || 'HTTP ' + res.status)}).</div>`;
+      return;
+    }
+    const keys = data.keys || [];
+    if (!keys.length) {
+      listEl.innerHTML = `<div class="text-xs text-[#A1A1AA] text-center py-4">Henüz API anahtarı oluşturulmadı.</div>`;
+      return;
+    }
+    listEl.innerHTML = keys.map(k => `
+      <div class="p-3 rounded-2xl bg-[#09090F] border border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-white truncate">${esc(k.name)}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${k.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${k.active ? 'Aktif' : 'İptal'}</span>
+          </div>
+          <div class="text-[11px] text-purple-300 font-mono mt-0.5">${esc(k.prefix)} • ${k.usageCount || 0} istek</div>
+          <div class="text-[10px] text-[#A1A1AA] mt-0.5">${esc((k.scopes || []).join(', '))}</div>
+        </div>
+        <div class="flex gap-1.5 shrink-0">
+          ${k.active ? `<button type="button" onclick="revokeDizibuApiKey('${esc(k.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-[10px] text-amber-300 font-semibold">İptal Et</button>` : ''}
+          <button type="button" onclick="deleteDizibuApiKey('${esc(k.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[10px] text-rose-300 font-semibold">Sil</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    listEl.innerHTML = `<div class="text-xs text-rose-300 p-3 rounded-xl bg-rose-500/10">Worker'a ulaşılamadı.</div>`;
+  }
+}
+
+async function createDizibuApiKey(e) {
+  e.preventDefault();
+  const base = state.aiSettings.proxyUrl;
+  const name = document.getElementById('ak-name')?.value.trim() || 'API Anahtarı';
+  const scopes = [...document.querySelectorAll('.ak-scope:checked')].map(el => el.value);
+  if (!scopes.length) { toast('En az bir yetki seç.', 'error'); return; }
+  try {
+    const res = await fetch(`${base}/keys`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, scopes })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      toast(data.error || 'Anahtar üretilemedi.', 'error');
+      return;
+    }
+    latestCreatedApiKey = data.apiKey;
+    const box = document.getElementById('ak-new-box');
+    const val = document.getElementById('ak-new-value');
+    if (box && val) {
+      val.textContent = data.apiKey;
+      box.classList.remove('hidden');
+    }
+    document.getElementById('ak-name').value = '';
+    toast('API anahtarı oluşturuldu!', 'success');
+    await loadDizibuApiKeys();
+  } catch (ex) {
+    toast('Worker bağlantısı başarısız.', 'error');
+  }
+}
+
+function copyNewApiKey() {
+  if (!latestCreatedApiKey) return;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(latestCreatedApiKey).then(() => toast('API anahtarı kopyalandı!', 'success')).catch(() => toast('Metni seçip kopyala.', 'info'));
+  } else {
+    toast('Metni seçip kopyala.', 'info');
+  }
+}
+
+async function revokeDizibuApiKey(id) {
+  const base = state.aiSettings.proxyUrl;
+  await fetch(`${base}/keys/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
+  toast('Anahtar iptal edildi.', 'info');
+  await loadDizibuApiKeys();
+}
+
+async function deleteDizibuApiKey(id) {
+  const base = state.aiSettings.proxyUrl;
+  await fetch(`${base}/keys/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+  toast('Anahtar silindi.', 'info');
+  await loadDizibuApiKeys();
 }
 
 // =========================================================================
@@ -1864,6 +2042,7 @@ function submitReply(commentId, contentId) {
 
 function deleteContent(id) {
   state.contents = state.contents.filter(x => x.id !== id);
+  scheduleCloudPush([id]);
   saveState(); toast('İçerik kaldırıldı.', 'success'); navigate('series');
 }
 
@@ -2073,7 +2252,7 @@ function handleRealVideoFile(ev) {
   if (!f) return;
   if (uploadedVideoObjectUrl) URL.revokeObjectURL(uploadedVideoObjectUrl);
   uploadedVideoObjectUrl = URL.createObjectURL(f);
-  toast('Gerçek video dosyası seçildi: ' + f.name, 'success');
+  toast('Yerel dosya seçildi: ' + f.name + ' (Sadece bu cihazda oynar; herkes görsün diye YouTube linki veya HTTPS URL kullan)', 'info');
 }
 
 let uploadedYouTubeId = '';
@@ -2338,6 +2517,7 @@ function renderProfile(container) {
           <button onclick="openEditProfileModal()" class="px-4 py-2 rounded-xl brand-grad text-xs font-bold">Profili Düzenle</button>
           <button onclick="openPremiumModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold">Üyelik: ${u.plan.toUpperCase()}</button>
           <button onclick="openAISettingsModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold">AI Ayarları</button>
+          <button onclick="openApiKeysModal()" class="px-4 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-xs font-semibold text-purple-200">API Anahtarları</button>
           <button onclick="logout()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-[#A1A1AA]">Çıkış</button>
           <button onclick="confirmDeleteAccount()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-xs text-rose-300 ml-auto">Hesabı Sil</button>
         </div>
@@ -3194,8 +3374,20 @@ window.addEventListener('DOMContentLoaded', async () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-  syncCatalogFromCloud();
+  syncCatalogFromCloud(true);
   syncSocialFromCloud();
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      syncCatalogFromCloud(true);
+      syncSocialFromCloud();
+    }
+  }, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncCatalogFromCloud(true);
+      syncSocialFromCloud();
+    }
+  });
   const qp = new URLSearchParams(location.search);
   if (qp.get('party') && qp.get('cid')) {
     setTimeout(() => { const it = getContent(qp.get('cid')); if (it) renderWatchPartyModal(it, qp.get('party')); }, 600);
