@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -35,9 +35,11 @@
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       -webkit-font-smoothing: antialiased;
     }
+    #app-shell { overflow-x: clip; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #09090F; }
     ::-webkit-scrollbar-thumb { background: #26263A; border-radius: 999px; }
@@ -99,14 +101,20 @@
 
     /* Mobile-first native app ergonomics */
     html { -webkit-tap-highlight-color: transparent; }
-    body { overscroll-behavior-y: contain; }
     button, a { touch-action: manipulation; }
-    #app-shell { padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); }
+    #app-shell { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     header.sticky { padding-top: env(safe-area-inset-top, 0px); }
     nav.fixed.bottom-0 {
       padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
     }
-    #auth-screen, #player-modal {
+    #auth-screen {
+      min-height: 100dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    #player-modal {
       height: 100dvh;
       max-height: 100dvh;
       padding-top: env(safe-area-inset-top, 0px);
@@ -231,40 +239,43 @@
   <div id="app-shell" class="hidden min-h-screen pb-24">
     <!-- TOP HEADER -->
     <header class="sticky top-0 z-40 glass border-b border-white/10">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-        <button onclick="navigate('series')" class="flex items-center gap-2 shrink-0 group">
+      <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+        <button onclick="navigate('series')" class="flex items-center gap-1.5 sm:gap-2 shrink-0 group">
           <div class="w-8 h-8 rounded-xl brand-grad flex items-center justify-center shadow-md group-hover:scale-105 transition">
             <i data-lucide="play" class="w-4 h-4 text-white fill-white"></i>
           </div>
-          <span class="text-lg sm:text-xl font-extrabold tracking-tight brand-text">DIZIBU</span>
+          <span class="text-base sm:text-xl font-extrabold tracking-tight brand-text">DIZIBU</span>
         </button>
 
         <!-- Search trigger (responsive) -->
-        <div class="flex-1 max-w-md mx-2">
+        <div class="hidden sm:block flex-1 max-w-md mx-2">
           <button onclick="openSearchOverlay()" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#09090F]/80 border border-white/10 hover:border-purple-500/50 text-left text-sm text-[#A1A1AA] transition">
             <i data-lucide="search" class="w-4 h-4 shrink-0 text-purple-400"></i>
-            <span class="truncate hidden sm:inline">Dizi, film, anime veya yayıncı ara...</span><span class="truncate sm:hidden">Ara...</span>
+            <span class="truncate">Dizi, film, anime veya yayıncı ara...</span>
           </button>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button onclick="openSearchOverlay()" title="Ara" class="sm:hidden p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+            <i data-lucide="search" class="w-4 h-4 text-purple-300"></i>
+          </button>
           <button onclick="openPremiumModal()" title="Premium Planlar" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600/20 to-fuchsia-600/20 border border-purple-500/40 text-xs font-semibold text-purple-200 hover:bg-purple-600/30 transition">
             <i data-lucide="crown" class="w-3.5 h-3.5 text-fuchsia-400"></i>
             <span id="header-plan-label">Pro</span>
           </button>
-          <button onclick="openNotificationsDrawer()" title="Bildirimler" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
-            <i data-lucide="bell" class="w-4.5 h-4.5 text-white"></i>
-            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-fuchsia-600 text-[10px] font-bold flex items-center justify-center">0</span>
+          <button onclick="openNotificationsDrawer()" title="Bildirimler" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+            <i data-lucide="bell" class="w-4 h-4 sm:w-5 sm:h-5 text-white"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-fuchsia-600 text-[9px] font-bold flex items-center justify-center">0</span>
           </button>
-          <button onclick="navigate('messages')" title="Mesajlar" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
-            <i data-lucide="message-square" class="w-4.5 h-4.5 text-white"></i>
-            <span id="msg-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-purple-600 text-[10px] font-bold flex items-center justify-center">0</span>
+          <button onclick="navigate('messages')" title="Mesajlar" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+            <i data-lucide="message-square" class="w-4 h-4 sm:w-5 sm:h-5 text-white"></i>
+            <span id="msg-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-purple-600 text-[9px] font-bold flex items-center justify-center">0</span>
           </button>
           <button id="admin-nav-btn" onclick="navigate('admin')" title="Yönetim Paneli" class="hidden p-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 transition">
-            <i data-lucide="shield" class="w-4.5 h-4.5 text-purple-300"></i>
+            <i data-lucide="shield" class="w-4 h-4 sm:w-5 sm:h-5 text-purple-300"></i>
           </button>
-          <button onclick="openAISettingsModal()" title="AI & Ayarlar" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition">
-            <i data-lucide="settings" class="w-4.5 h-4.5 text-white"></i>
+          <button onclick="openAISettingsModal()" title="AI & Ayarlar" class="p-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 transition">
+            <i data-lucide="settings" class="w-4 h-4 sm:w-5 sm:h-5 text-purple-200"></i>
           </button>
         </div>
       </div>
@@ -3403,4 +3414,3 @@ window.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
-```
