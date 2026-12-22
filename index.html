@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="tr" class="dark">
 <head>
@@ -2257,13 +2257,15 @@ function closeVideoPlayer() {
 // =========================================================================
 
 let uploadedVideoObjectUrl = null;
+let uploadedVideoFile = null;
 const liveVideoUrls = {};
 function handleRealVideoFile(ev) {
   const f = ev.target.files?.[0];
-  if (!f) return;
+  if (!f) { uploadedVideoFile = null; return; }
   if (uploadedVideoObjectUrl) URL.revokeObjectURL(uploadedVideoObjectUrl);
+  uploadedVideoFile = f;
   uploadedVideoObjectUrl = URL.createObjectURL(f);
-  toast('Yerel dosya seçildi: ' + f.name + ' (Sadece bu cihazda oynar; herkes görsün diye YouTube linki veya HTTPS URL kullan)', 'info');
+  toast('Video seçildi: ' + f.name + ' (Yayınla dediğinde buluta/R2 yüklenir)', 'success');
 }
 
 let uploadedYouTubeId = '';
@@ -2415,7 +2417,7 @@ function previewUploadCover(ev) {
   r.readAsDataURL(f);
 }
 
-function handleUploadSubmit(e) {
+async function handleUploadSubmit(e) {
   e.preventDefault();
   const type = document.querySelector('input[name="up-type"]:checked').value;
   const title = document.getElementById('up-title').value.trim();
@@ -2432,11 +2434,103 @@ function handleUploadSubmit(e) {
   const txt = document.getElementById('up-status-text');
   const pt = document.getElementById('up-pct-text');
 
+  let cloudVideoUrl = '';
+  const base = state.aiSettings.proxyUrl;
+  if (uploadedVideoFile && !uploadedYouTubeId) {
+    const fileSizeMb = (uploadedVideoFile.size / (1024 * 1024)).toFixed(1);
+    txt.textContent = `Doğrudan yükleniyor (${fileSizeMb} MB): ${uploadedVideoFile.name}...`;
+    bar.style.width = '25%'; pt.textContent = '25%';
+
+    // 0. Öncelik: Backblaze B2 doğrudan yükleme (1-2 GB+, Worker 100 MB sınırına TAKILMAZ, canlı ilerleme!)
+    if (base) {
+      try {
+        const b2InfoRes = await fetch(`${base}/b2-upload-url`, { cache: 'no-store' });
+        const b2Info = await b2InfoRes.json().catch(() => ({}));
+        if (b2InfoRes.ok && b2Info.ok && b2Info.uploadUrl && b2Info.authorizationToken) {
+          const safeName = uploadedVideoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const b2FileName = `videos/${Date.now()}_${safeName}`;
+          txt.textContent = `Backblaze B2'ye doğrudan yükleniyor (${fileSizeMb} MB)...`;
+          cloudVideoUrl = await new Promise((resolve) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', b2Info.uploadUrl, true);
+            xhr.setRequestHeader('Authorization', b2Info.authorizationToken);
+            xhr.setRequestHeader('X-Bz-File-Name', encodeURIComponent(b2FileName));
+            xhr.setRequestHeader('Content-Type', uploadedVideoFile.type || 'video/mp4');
+            xhr.setRequestHeader('X-Bz-Content-Sha1', 'do_not_verify');
+            xhr.upload.onprogress = (ev) => {
+              if (ev.lengthComputable) {
+                const p = Math.max(5, Math.min(95, Math.round((ev.loaded / ev.total) * 100)));
+                bar.style.width = p + '%';
+                pt.textContent = p + '%';
+                txt.textContent = `B2 yükleniyor: ${(ev.loaded/1048576).toFixed(1)} / ${fileSizeMb} MB (%${p})`;
+              }
+            };
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                const pubUrl = `${b2Info.downloadUrl}/file/${b2Info.bucketName}/${b2FileName}`;
+                bar.style.width = '98%'; pt.textContent = '98%';
+                txt.textContent = 'Backblaze B2 yüklemesi tamamlandı!';
+                resolve(pubUrl);
+              } else {
+                toast('Backblaze B2 yükleme hatası (HTTP ' + xhr.status + '). CORS ayarını kontrol et.', 'error');
+                resolve('');
+              }
+            };
+            xhr.onerror = () => {
+              toast('Backblaze B2 bağlantısı engellendi (bucket CORS kuralı gerekli).', 'error');
+              resolve('');
+            };
+            xhr.send(uploadedVideoFile);
+          });
+        }
+      } catch (b2Err) {}
+    }
+
+    // 1. Yedek: Tarayıcıdan doğrudan Catbox.moe (Worker 100 MB sınırına takılmaz, max 200 MB)
+    if (!cloudVideoUrl) try {
+      const cbForm = new FormData();
+      cbForm.append('reqtype', 'fileupload');
+      cbForm.append('fileToUpload', uploadedVideoFile, uploadedVideoFile.name);
+      const cbRes = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: cbForm });
+      const cbText = (await cbRes.text()).trim();
+      if (cbRes.ok && cbText.startsWith('https://')) {
+        cloudVideoUrl = cbText;
+        bar.style.width = '85%'; pt.textContent = '85%';
+        txt.textContent = 'Doğrudan bulut bağlantısı hazırlandı!';
+      }
+    } catch (cbErr) {
+      // Tarayıcı CORS ile engellediyse Worker yedeğine geç (100 MB altı)
+    }
+
+    // 2. Doğrudan yükleme başarısızsa / CORS engellediyse Worker /upload yedeğini dene
+    if (!cloudVideoUrl && base) {
+      txt.textContent = `Worker üzerinden yükleniyor (${fileSizeMb} MB)...`;
+      bar.style.width = '45%'; pt.textContent = '45%';
+      try {
+        const fd = new FormData();
+        fd.append('file', uploadedVideoFile, uploadedVideoFile.name);
+        const uRes = await fetch(`${base}/upload`, { method: 'POST', body: fd });
+        const uData = await uRes.json().catch(() => ({}));
+        if (uRes.ok && uData.ok && uData.url) {
+          cloudVideoUrl = uData.url;
+          bar.style.width = '85%'; pt.textContent = '85%';
+          txt.textContent = 'Herkese açık video bağlantısı hazırlandı!';
+        } else {
+          toast(uData.error || 'Yükleme başarısız; video yalnızca bu cihazda oynar.', 'error');
+        }
+      } catch (ex) {
+        toast('Bulut yüklemesine ulaşılamadı; video yalnızca bu cihazda oynar.', 'error');
+      }
+    } else if (!cloudVideoUrl) {
+      toast('Doğrudan yükleme başarısız (CORS veya 200 MB sınırı); video yalnızca bu cihazda oynar.', 'error');
+    }
+  }
+
   const iv = setInterval(() => {
     pct += 25;
     bar.style.width = pct + '%';
     pt.textContent = pct + '%';
-    if (pct === 50) txt.textContent = 'Adaptive bitrate & küçük resim hazırlanıyor...';
+    if (pct === 50 && !cloudVideoUrl) txt.textContent = 'Adaptive bitrate & küçük resim hazırlanıyor...';
     if (pct >= 100) {
       clearInterval(iv);
       const seasonsMap = {};
@@ -2450,12 +2544,14 @@ function handleUploadSubmit(e) {
         rating: 8.5, creatorId: currentUser().id, isPremium, views: 0, tags,
         status: 'published', createdAt: new Date().toISOString().slice(0, 10),
         youtubeId: (uploadedYouTubeId || extractYouTubeId(document.getElementById('up-video-url')?.value.trim() || '') || ''),
-        videoUrl: (document.getElementById('up-video-url')?.value.trim() || ''),
+        videoUrl: (cloudVideoUrl || document.getElementById('up-video-url')?.value.trim() || ''),
         subtitles: uploadedSubtitleCues.length ? uploadedSubtitleCues.slice() : undefined,
         duration: type === 'movie' ? 'Film' : undefined,
         seasons: type === 'movie' ? undefined : Object.keys(seasonsMap).map(sn => ({ number: Number(sn), title: `${sn}. Sezon`, episodes: seasonsMap[sn] }))
       };
-      if (uploadedVideoObjectUrl) { liveVideoUrls[newItem.id] = uploadedVideoObjectUrl; uploadedVideoObjectUrl = null; }
+      if (uploadedVideoObjectUrl && !cloudVideoUrl) { liveVideoUrls[newItem.id] = uploadedVideoObjectUrl; }
+      uploadedVideoObjectUrl = null;
+      uploadedVideoFile = null;
       uploadedYouTubeId = '';
       uploadedSubtitleCues = [];
       state.contents.unshift(newItem);
@@ -3414,3 +3510,4 @@ window.addEventListener('DOMContentLoaded', async () => {
 </script>
 </body>
 </html>
+```
